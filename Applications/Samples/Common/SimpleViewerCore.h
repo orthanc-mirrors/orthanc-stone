@@ -26,13 +26,13 @@
 #include "../../../OrthancStone/Sources/Loaders/SeriesFramesLoader.h"
 #include "../../../OrthancStone/Sources/Scene2D/AnnotationsSceneLayer.h"
 #include "../../../OrthancStone/Sources/Scene2DViewport/ViewportController.h"
-#include "ISingleViewportApplicationCore.h"
+#include "IApplicationCore.h"
 
 
 namespace OrthancStone
 {
   class SimpleViewerCore :
-    public ISingleViewportApplicationCore,
+    public IApplicationCore,
     public boost::enable_shared_from_this<SimpleViewerCore>,
     public New::TypedObserver<FrameDecodedMessage>,
     public New::TypedObserver<DicomResourcesLoadedMessage>,
@@ -66,12 +66,14 @@ namespace OrthancStone
 
   protected:
     virtual void CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                  const boost::shared_ptr<ViewportController>& controller) ORTHANC_OVERRIDE;
+                                  const std::vector< boost::shared_ptr<ViewportController> >& controllers) ORTHANC_OVERRIDE;
 
     virtual void HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                               ViewportController& activeController,
                                char key) ORTHANC_OVERRIDE;
 
     virtual void HandleMouseWheel(const IEnvironment::ILock& environmentLock,
+                                  ViewportController& activeController,
                                   MouseWheelDirection direction,
                                   bool fast) ORTHANC_OVERRIDE
     {

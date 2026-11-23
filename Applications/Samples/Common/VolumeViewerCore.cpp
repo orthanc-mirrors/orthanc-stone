@@ -87,10 +87,16 @@ namespace OrthancStone
 
 
   void VolumeViewerCore::CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                          const boost::shared_ptr<ViewportController>& controller)
+                                          const std::vector< boost::shared_ptr<ViewportController> >& controllers)
   {
+    if (controllers.size() != 1 ||
+        !controllers[0])
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
+    }
+
     context_ = context;
-    controller_ = controller;
+    controller_ = controllers[0];
 
     volume_.reset(new DicomVolumeImage);
     slicer_.reset(new DicomVolumeImageMPRSlicer(volume_));
@@ -114,6 +120,7 @@ namespace OrthancStone
 
 
   void VolumeViewerCore::HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                                       ViewportController& activeController,
                                        char key)
   {
     switch (key)
@@ -137,6 +144,7 @@ namespace OrthancStone
 
 
   void VolumeViewerCore::HandleMouseWheel(const IEnvironment::ILock& environmentLock,
+                                          ViewportController& activeController,
                                           MouseWheelDirection direction,
                                           bool fast)
   {

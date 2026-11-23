@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "ISingleViewportApplicationCore.h"
+#include "IApplicationCore.h"
 #include "../../../OrthancStone/Sources/Loaders/OrthancMultiframeVolumeLoader.h"
 #include "../../../OrthancStone/Sources/Loaders/OrthancSeriesVolumeProgressiveLoader.h"
 #include "../../../OrthancStone/Sources/Volumes/VolumeSceneLayerSource.h"
@@ -31,7 +31,7 @@
 namespace OrthancStone
 {
   class VolumeViewerCore :
-    public ISingleViewportApplicationCore,
+    public IApplicationCore,
     public boost::enable_shared_from_this<VolumeViewerCore>,
     public New::TypedObserver<DicomVolumeImage::GeometryReadyMessage>,
     public New::TypedObserver<DicomVolumeImage::ContentUpdatedMessage>
@@ -62,12 +62,14 @@ namespace OrthancStone
                         const DicomVolumeImage::ContentUpdatedMessage& message) ORTHANC_OVERRIDE;
 
     virtual void CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                  const boost::shared_ptr<ViewportController>& controller) ORTHANC_OVERRIDE;
+                                  const std::vector< boost::shared_ptr<ViewportController> >& controllers) ORTHANC_OVERRIDE;
 
     virtual void HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                               ViewportController& activeController,
                                char key) ORTHANC_OVERRIDE;
 
     virtual void HandleMouseWheel(const IEnvironment::ILock& environmentLock,
+                                  ViewportController& activeController,
                                   MouseWheelDirection direction,
                                   bool fast) ORTHANC_OVERRIDE;
 

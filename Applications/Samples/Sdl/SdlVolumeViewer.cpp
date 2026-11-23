@@ -127,7 +127,7 @@ namespace OrthancStone
       return orthancUrl_;
     }
 
-    virtual void Start(ISingleViewportApplicationCore& core) ORTHANC_OVERRIDE
+    virtual void Start(IApplicationCore& core) ORTHANC_OVERRIDE
     {
       switch (level_)
       {
@@ -170,7 +170,7 @@ int main(int argc, char* argv[])
     configuration.SetRemoteOrthancParameters(orthancWebService);
     configuration.SetDicomCacheSize(128 * 1024 * 1024);  // TODO Refactoring - Remove this
 
-    boost::shared_ptr<OrthancStone::ISingleViewportApplicationCore> core(new OrthancStone::VolumeViewerCore);
+    boost::shared_ptr<OrthancStone::IApplicationCore> core(new OrthancStone::VolumeViewerCore);
 
     OrthancStone::SingleViewportSdlApplication app(
       configuration, core, "Stone of Orthanc", 800, 600, true /* use OpenGL */);

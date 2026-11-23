@@ -29,20 +29,22 @@
 
 namespace OrthancStone
 {
-  class ISingleViewportApplicationCore : public boost::noncopyable
+  class IApplicationCore : public boost::noncopyable
   {
   public:
-    virtual ~ISingleViewportApplicationCore()
+    virtual ~IApplicationCore()
     {
     }
 
     virtual void CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                  const boost::shared_ptr<ViewportController>& controller) = 0;
+                                  const std::vector< boost::shared_ptr<ViewportController> >& controllers) = 0;
 
     virtual void HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                               ViewportController& activeController,
                                char key) = 0;
 
     virtual void HandleMouseWheel(const IEnvironment::ILock& environmentLock,
+                                  ViewportController& activeController,
                                   MouseWheelDirection direction,
                                   bool fast) = 0;
   };

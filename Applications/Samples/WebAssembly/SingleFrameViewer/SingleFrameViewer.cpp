@@ -85,8 +85,8 @@ namespace OrthancStone
   class SingleViewportWebAssemblyApplication : public StoneApplication
   {
   private:
-    boost::shared_ptr<ISingleViewportApplicationCore>  core_;
-    boost::shared_ptr<WebAssemblyViewport>             viewport_;
+    boost::shared_ptr<IApplicationCore>     core_;
+    boost::shared_ptr<WebAssemblyViewport>  viewport_;
 
     static EM_BOOL OnKeyDown(int eventType,
                              const EmscriptenKeyboardEvent *e,
@@ -103,7 +103,7 @@ namespace OrthancStone
         const char key = static_cast<char>(e->key[0]);
 
         std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleKeyDown(*environmentLock, key);
+        that.core_->HandleKeyDown(*environmentLock, *that.viewport_->GetController(), key);
       }
 
       return EM_FALSE; // Don't prevent the browser's default behavior
@@ -121,12 +121,12 @@ namespace OrthancStone
       if (wheelEvent->deltaY < 0)
       {
         std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleMouseWheel(*environmentLock, MouseWheelDirection_Up, fast);
+        that.core_->HandleMouseWheel(*environmentLock, *that.viewport_->GetController(), MouseWheelDirection_Up, fast);
       }
       else if (wheelEvent->deltaY > 0)
       {
         std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleMouseWheel(*environmentLock, MouseWheelDirection_Down, fast);
+        that.core_->HandleMouseWheel(*environmentLock, *that.viewport_->GetController(), MouseWheelDirection_Down, fast);
       }
 
       return EM_TRUE;
@@ -134,7 +134,7 @@ namespace OrthancStone
 
   public:
     SingleViewportWebAssemblyApplication(const Configuration& configuration,
-                                         const boost::shared_ptr<ISingleViewportApplicationCore>& core) :
+                                         const boost::shared_ptr<IApplicationCore>& core) :
       StoneApplication(configuration),
       core_(core)
     {
@@ -172,14 +172,16 @@ namespace OrthancStone
           viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
         }
 
-        core_->CreateComponents(GetContext(), viewport_->GetController());
+        std::vector< boost::shared_ptr<ViewportController> > controllers;
+        controllers.push_back(viewport_->GetController());
+        core_->CreateComponents(GetContext(), controllers);
 
         emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_FALSE, OnKeyDown);
         emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, EM_TRUE, OnWheel);
       }
     }
 
-    const boost::shared_ptr<ISingleViewportApplicationCore>& GetCore() const
+    const boost::shared_ptr<IApplicationCore>& GetCore() const
     {
       return core_;
     }
@@ -211,7 +213,7 @@ extern "C"
       configuration.SetLocalOrthancRoot("..");
       configuration.SetDicomCacheSize(128 * 1024 * 1024);  // 128MB
 
-      boost::shared_ptr<OrthancStone::ISingleViewportApplicationCore> core;
+      boost::shared_ptr<OrthancStone::IApplicationCore> core;
 
 #if TEST_SIMPLE_VIEWER == 1
       core.reset(new OrthancStone::SimpleViewerCore);

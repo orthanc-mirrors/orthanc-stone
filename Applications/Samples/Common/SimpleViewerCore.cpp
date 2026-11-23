@@ -260,10 +260,11 @@ namespace OrthancStone
 
 
   void SimpleViewerCore::CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                          const boost::shared_ptr<ViewportController>& controller)
+                                          const std::vector< boost::shared_ptr<ViewportController> >& controllers)
   {
     if (!context ||
-        !controller)
+        controllers.size() != 1 ||
+        !controllers[0])
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
     }
@@ -276,7 +277,7 @@ namespace OrthancStone
     }
 
     context_ = context;
-    controller_ = controller;
+    controller_ = controllers[0];
 
     dicomLoader_ = DicomResourcesLoader::Create(*context);
 
@@ -321,6 +322,7 @@ namespace OrthancStone
 
 
   void SimpleViewerCore::HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                                       ViewportController& activeController,
                                        char key)
   {
     switch (key)

@@ -35,7 +35,12 @@ namespace OrthancStone
   void SingleViewportSdlApplication::RunInternal(const boost::shared_ptr<Context>& context)
   {
     assert(core_.get() != NULL);
-    core_->CreateComponents(context, controller_);
+
+    {
+      std::vector< boost::shared_ptr<ViewportController> > controllers;
+      controllers.push_back(controller_);
+      core_->CreateComponents(context, controllers);
+    }
 
     if (startup_.get() != NULL)
     {
@@ -92,7 +97,7 @@ namespace OrthancStone
               // Lock to prevent oracle callbacks
               std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-              core_->HandleKeyDown(*environmentLock, s[0]);
+              core_->HandleKeyDown(*environmentLock, *controller_, s[0]);
             }
           }
         }
@@ -110,11 +115,11 @@ namespace OrthancStone
           // Note that MouseWheelDirection is reversed wrt. WebAssembly
           if (event.wheel.y > 0)
           {
-            core_->HandleMouseWheel(*environmentLock, MouseWheelDirection_Up, fast);
+            core_->HandleMouseWheel(*environmentLock, *controller_, MouseWheelDirection_Up, fast);
           }
           else if (event.wheel.y < 0)
           {
-            core_->HandleMouseWheel(*environmentLock, MouseWheelDirection_Down, fast);
+            core_->HandleMouseWheel(*environmentLock, *controller_, MouseWheelDirection_Down, fast);
           }
         }
         else if (event.type == SDL_MOUSEBUTTONDOWN ||
@@ -178,7 +183,7 @@ namespace OrthancStone
 
 
   SingleViewportSdlApplication::SingleViewportSdlApplication(const Configuration& configuration,
-                                                             const boost::shared_ptr<ISingleViewportApplicationCore>& core,
+                                                             const boost::shared_ptr<IApplicationCore>& core,
                                                              const std::string& title,
                                                              unsigned int width,
                                                              unsigned int height,

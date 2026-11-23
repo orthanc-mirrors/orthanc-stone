@@ -72,14 +72,15 @@ namespace OrthancStone
 
   protected:
     virtual void CreateComponents(const boost::shared_ptr<StoneApplication::Context>& context,
-                                  const boost::shared_ptr<ViewportController>& controller) ORTHANC_OVERRIDE
+                                  const std::vector< boost::shared_ptr<ViewportController> >& controllers) ORTHANC_OVERRIDE
     {
       toto_.reset(new Toto);
-      SimpleViewerCore::CreateComponents(context, controller);
+      SimpleViewerCore::CreateComponents(context, controllers);
     }
 
 
     virtual void HandleKeyDown(const IEnvironment::ILock& environmentLock,
+                               ViewportController& activeController,
                                char key) ORTHANC_OVERRIDE
     {
       if (key == 'b')
@@ -111,7 +112,7 @@ namespace OrthancStone
       }
       else
       {
-        SimpleViewerCore::HandleKeyDown(environmentLock, key);
+        SimpleViewerCore::HandleKeyDown(environmentLock, activeController, key);
       }
     }
   };
@@ -218,7 +219,7 @@ public:
   {
   }
 
-  virtual void Start(OrthancStone::ISingleViewportApplicationCore& core) ORTHANC_OVERRIDE
+  virtual void Start(OrthancStone::IApplicationCore& core) ORTHANC_OVERRIDE
   {
     dynamic_cast<OrthancStone::SimpleViewerCore&>(core).LoadFrameFromOrthanc(instanceId_, frameIndex_);
   }

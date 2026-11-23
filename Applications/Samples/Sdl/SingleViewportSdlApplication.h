@@ -23,7 +23,7 @@
 #pragma once
 
 #include "../../../OrthancStone/Sources/Platforms/Sdl/SdlViewport.h"
-#include "../Common/ISingleViewportApplicationCore.h"
+#include "../Common/IApplicationCore.h"
 
 
 namespace OrthancStone
@@ -38,21 +38,21 @@ namespace OrthancStone
       {
       }
 
-      virtual void Start(ISingleViewportApplicationCore& core) = 0;
+      virtual void Start(IApplicationCore& core) = 0;
     };
 
   private:
-    boost::shared_ptr<ISingleViewportApplicationCore>  core_;
-    boost::shared_ptr<SdlViewport>                     viewport_;
-    boost::shared_ptr<ViewportController>              controller_;
-    std::unique_ptr<ICoreStartup>                      startup_;
+    boost::shared_ptr<IApplicationCore>    core_;
+    boost::shared_ptr<SdlViewport>         viewport_;
+    boost::shared_ptr<ViewportController>  controller_;
+    std::unique_ptr<ICoreStartup>          startup_;
 
   protected:
     void RunInternal(const boost::shared_ptr<Context>& context);
 
   public:
     SingleViewportSdlApplication(const Configuration& configuration,
-                                 const boost::shared_ptr<ISingleViewportApplicationCore>& core,
+                                 const boost::shared_ptr<IApplicationCore>& core,
                                  const std::string& title,
                                  unsigned int width,
                                  unsigned int height,

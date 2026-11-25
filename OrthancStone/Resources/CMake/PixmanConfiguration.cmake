@@ -42,16 +42,21 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_PIXMAN)
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-version.h.in
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-version.h)
 
-  list(APPEND PIXMAN_SOURCES 
+  list(APPEND PIXMAN_SOURCES
+    # ${PIXMAN_SOURCES_DIR}/pixman/pixman-region.c
+    # ${PIXMAN_SOURCES_DIR}/pixman/pixman-rvv.c
+    # ${PIXMAN_SOURCES_DIR}/pixman/pixman-sse2.c
+    # ${PIXMAN_SOURCES_DIR}/pixman/pixman-ssse3.c
+    # ${PIXMAN_SOURCES_DIR}/pixman/pixman-vmx.c
+
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-access-accessors.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-access.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-arm-neon.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-arm-simd.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-arm.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-arm-neon.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-arm-simd.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-bits-image.c
-    ${PIXMAN_SOURCES_DIR}/pixman/pixman.c
-    ${PIXMAN_SOURCES_DIR}/pixman/pixman-combine32.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-combine-float.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-combine32.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-conical-gradient.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-edge-accessors.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-edge.c
@@ -64,23 +69,22 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_PIXMAN)
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-implementation.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-linear-gradient.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-matrix.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-mips-dspr2.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-mips.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-mips-dspr2.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-mmx.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-noop.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-ppc.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-radial-gradient.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-region16.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-region32.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-region.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-region64f.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman-riscv.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-solid-fill.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-sse2.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-ssse3.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-timer.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-trap.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-utils.c
-    #${PIXMAN_SOURCES_DIR}/pixman/pixman-vmx.c
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-x86.c
+    ${PIXMAN_SOURCES_DIR}/pixman/pixman.c
     )
   
   set(PIXMAN_DEFINITIONS "PACKAGE=\"pixman\"")

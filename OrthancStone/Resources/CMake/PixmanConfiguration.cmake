@@ -20,9 +20,15 @@
 
 
 if (STATIC_BUILD OR NOT USE_SYSTEM_PIXMAN)
-  SET(PIXMAN_SOURCES_DIR ${CMAKE_BINARY_DIR}/pixman-0.34.0)
-  SET(PIXMAN_URL "https://orthanc.uclouvain.be/downloads/third-party-downloads/pixman-0.34.0.tar.gz")
-  SET(PIXMAN_MD5 "e80ebae4da01e77f68744319f01d52a3")
+  # These macros are used in "configure_file()"
+  SET(PIXMAN_VERSION_MAJOR 0)
+  SET(PIXMAN_VERSION_MINOR 46)
+  SET(PIXMAN_VERSION_MICRO 4)
+
+  SET(PIXMAN_VERSION ${PIXMAN_VERSION_MAJOR}.${PIXMAN_VERSION_MINOR}.${PIXMAN_VERSION_MICRO})
+  SET(PIXMAN_SOURCES_DIR ${CMAKE_BINARY_DIR}/pixman-${PIXMAN_VERSION})
+  SET(PIXMAN_URL "https://orthanc.uclouvain.be/downloads/third-party-downloads/pixman-${PIXMAN_VERSION}.tar.gz")
+  SET(PIXMAN_MD5 "c08173c8e1d2cc79428d931c13ffda59")
 
   if (IS_DIRECTORY "${PIXMAN_SOURCES_DIR}")
     set(FirstRun OFF)
@@ -30,26 +36,8 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_PIXMAN)
     set(FirstRun ON)
   endif()
 
-  if (FirstRun)
-    DownloadPackage(${PIXMAN_MD5} ${PIXMAN_URL} "${PIXMAN_SOURCES_DIR}")
+  DownloadPackage(${PIXMAN_MD5} ${PIXMAN_URL} "${PIXMAN_SOURCES_DIR}")
 
-    # Apply a patch for NaCl32: This bypasses the custom implementation of
-    # "cpuid" that makes use of assembly code leading to "unrecognized
-    # instruction" when validating ".nexe" files using "ncval"
-    execute_process(
-      COMMAND ${PATCH_EXECUTABLE} -p0 -N -i ${CMAKE_CURRENT_LIST_DIR}/../Patches/pixman-0.34.0.patch
-      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-      RESULT_VARIABLE Failure
-      )
-
-    if (Failure)
-      message(FATAL_ERROR "Error while patching a file")
-    endif()
-  endif()
-
-  set(PIXMAN_VERSION_MAJOR 0)
-  set(PIXMAN_VERSION_MINOR 34)
-  set(PIXMAN_VERSION_MICRO 0)
   configure_file(
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-version.h.in
     ${PIXMAN_SOURCES_DIR}/pixman/pixman-version.h)

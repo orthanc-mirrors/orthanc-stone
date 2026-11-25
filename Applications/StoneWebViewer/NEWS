@@ -7,6 +7,9 @@ Maintenance
 * Experimental: When an authorization token is passed in the url, downloads and videos are now re-using the token
   as a url argument to allow native download by the browser instead of using blobs which might
   be limited by the browser memory.
+* Upgraded dependencies for static builds:
+  - cairo 1.18.6
+  - pixman 0.34.0
 
 
 

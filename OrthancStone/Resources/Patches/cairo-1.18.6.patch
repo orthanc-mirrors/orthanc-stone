@@ -1,0 +1,28 @@
+diff -urEb cairo-1.18.6.orig/src/cairo-image-source.c cairo-1.18.6/src/cairo-image-source.c
+--- cairo-1.18.6.orig/src/cairo-image-source.c	2026-11-25 15:48:13.729783189 +0100
++++ cairo-1.18.6/src/cairo-image-source.c	2026-11-25 15:48:59.701688028 +0100
+@@ -275,18 +275,18 @@
+ 	pixman_image_unref (cache[--n_cached].image);
+ 
+     if (__pixman_transparent_image) {
+-	pixman_image_unref (__pixman_transparent_image);
+-	__pixman_transparent_image = NULL;
++	pixman_image_unref ((pixman_image_t *) __pixman_transparent_image);
++	__pixman_transparent_image = 0;
+     }
+ 
+     if (__pixman_black_image) {
+-	pixman_image_unref (__pixman_black_image);
+-	__pixman_black_image = NULL;
++	pixman_image_unref ((pixman_image_t *) __pixman_black_image);
++	__pixman_black_image = 0;
+     }
+ 
+     if (__pixman_white_image) {
+-	pixman_image_unref (__pixman_white_image);
+-	__pixman_white_image = NULL;
++	pixman_image_unref ((pixman_image_t *) __pixman_white_image);
++	__pixman_white_image = 0;
+     }
+ #endif
+ }

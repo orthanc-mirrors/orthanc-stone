@@ -23,16 +23,37 @@
 
 
 if (STATIC_BUILD OR NOT USE_SYSTEM_CAIRO)
-  SET(CAIRO_SOURCES_DIR ${CMAKE_BINARY_DIR}/cairo-1.14.12)
-  SET(CAIRO_URL "https://orthanc.uclouvain.be/downloads/third-party-downloads/cairo-1.14.12.tar.xz")
-  SET(CAIRO_MD5 "9f0db9dbfca0966be8acd682e636d165")
+  SET(CAIRO_SOURCES_DIR ${CMAKE_BINARY_DIR}/cairo-1.18.6)
+  SET(CAIRO_URL "https://orthanc.uclouvain.be/downloads/third-party-downloads/cairo-1.18.6.tar.xz")
+  SET(CAIRO_MD5 "af2d9ffd0d6dbf41578c71e58e26a3aa")
+
+  if (IS_DIRECTORY "${CAIRO_SOURCES_DIR}")
+    set(FirstRun OFF)
+  else()
+    set(FirstRun ON)
+  endif()
 
   DownloadPackage(${CAIRO_MD5} ${CAIRO_URL} "${CAIRO_SOURCES_DIR}")
 
-  file(COPY 
-    ${CMAKE_CURRENT_LIST_DIR}/cairo-features.h
-    DESTINATION ${CAIRO_SOURCES_DIR}/src
-    )
+  if (FirstRun)
+    execute_process(
+      COMMAND ${PATCH_EXECUTABLE} -p0 -N -i ${CMAKE_CURRENT_LIST_DIR}/../Patches/cairo-1.18.6.patch
+      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+      RESULT_VARIABLE Failure
+      )
+
+    if (Failure)
+      message(FATAL_ERROR "Error while patching a file")
+    endif()
+
+    file(COPY 
+      ${CMAKE_CURRENT_LIST_DIR}/cairo-features.h
+      DESTINATION ${CAIRO_SOURCES_DIR}/src
+      )
+
+    # Create an empty configuration file, since everything is configured through macros
+    file(WRITE "${CAIRO_SOURCES_DIR}/src/config.h" "")
+  endif()
 
   set(CAIRO_SOURCES
     ${CAIRO_SOURCES_DIR}/src/cairo-analysis-surface.c

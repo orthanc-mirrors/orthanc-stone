@@ -38,62 +38,64 @@
 
 namespace OrthancStone
 {
-  void WebAssemblyCairoViewport::Paint(ICompositor& compositor,
-                                       ViewportController& controller)
+  void WebAssemblyCairoViewport::Paint(ICompositor& compositor)
   {
-    compositor.Refresh(controller.GetScene());
-
-    // Create a temporary memory buffer for the canvas in JavaScript
-    Orthanc::ImageAccessor cairo;
-    dynamic_cast<CairoCompositor&>(compositor).GetCanvas().GetReadOnlyAccessor(cairo);
-
-    const unsigned int width = cairo.GetWidth();
-    const unsigned int height = cairo.GetHeight();
-
-    if (javascript_.get() == NULL ||
-        javascript_->GetWidth() != width ||
-        javascript_->GetHeight() != height)
+    if (GetController())
     {
-      javascript_.reset(new Orthanc::Image(Orthanc::PixelFormat_RGBA32, width, height,
-                                           true /* force minimal pitch */));
-    }
-      
-    // Convert from BGRA32 memory layout (only color mode supported
-    // by Cairo, which corresponds to CAIRO_FORMAT_ARGB32) to RGBA32
-    // (as expected by HTML5 canvas). This simply amounts to
-    // swapping the B and R channels. Alpha channel is also set to
-    // full opacity (255).
-    uint8_t* q = reinterpret_cast<uint8_t*>(javascript_->GetBuffer());
-    for (unsigned int y = 0; y < height; y++)
-    {
-      const uint8_t* p = reinterpret_cast<const uint8_t*>(cairo.GetConstRow(y));
-      for (unsigned int x = 0; x < width; x++)
+      compositor.Refresh(GetController()->GetScene());
+
+      // Create a temporary memory buffer for the canvas in JavaScript
+      Orthanc::ImageAccessor cairo;
+      dynamic_cast<CairoCompositor&>(compositor).GetCanvas().GetReadOnlyAccessor(cairo);
+
+      const unsigned int width = cairo.GetWidth();
+      const unsigned int height = cairo.GetHeight();
+
+      if (javascript_.get() == NULL ||
+          javascript_->GetWidth() != width ||
+          javascript_->GetHeight() != height)
       {
-        q[0] = p[2];  // R
-        q[1] = p[1];  // G
-        q[2] = p[0];  // B
-        q[3] = 255;   // A
-
-        p += 4;
-        q += 4;
+        javascript_.reset(new Orthanc::Image(Orthanc::PixelFormat_RGBA32, width, height,
+                                             true /* force minimal pitch */));
       }
-    }
 
-    if (width != 0 &&
-        height != 0)
-    {
-      // Execute JavaScript commands to blit the image buffer onto the
-      // 2D drawing context of the HTML5 canvas
-      EM_ASM({
-          const data = new Uint8ClampedArray(Module.HEAP8.buffer, $1, 4 * $2 * $3);
-          const img = new ImageData(data, $2, $3);
-          const ctx = document.getElementById(UTF8ToString($0)).getContext('2d');
-          ctx.putImageData(img, 0, 0);
-        },
-        GetCanvasId().c_str(),      // $0
-        javascript_->GetBuffer(),   // $1
-        javascript_->GetWidth(),    // $2
-        javascript_->GetHeight());  // $3
+      // Convert from BGRA32 memory layout (only color mode supported
+      // by Cairo, which corresponds to CAIRO_FORMAT_ARGB32) to RGBA32
+      // (as expected by HTML5 canvas). This simply amounts to
+      // swapping the B and R channels. Alpha channel is also set to
+      // full opacity (255).
+      uint8_t* q = reinterpret_cast<uint8_t*>(javascript_->GetBuffer());
+      for (unsigned int y = 0; y < height; y++)
+      {
+        const uint8_t* p = reinterpret_cast<const uint8_t*>(cairo.GetConstRow(y));
+        for (unsigned int x = 0; x < width; x++)
+        {
+          q[0] = p[2];  // R
+          q[1] = p[1];  // G
+          q[2] = p[0];  // B
+          q[3] = 255;   // A
+
+          p += 4;
+          q += 4;
+        }
+      }
+
+      if (width != 0 &&
+          height != 0)
+      {
+        // Execute JavaScript commands to blit the image buffer onto the
+        // 2D drawing context of the HTML5 canvas
+        EM_ASM({
+            const data = new Uint8ClampedArray(Module.HEAP8.buffer, $1, 4 * $2 * $3);
+            const img = new ImageData(data, $2, $3);
+            const ctx = document.getElementById(UTF8ToString($0)).getContext('2d');
+            ctx.putImageData(img, 0, 0);
+          },
+          GetCanvasId().c_str(),      // $0
+          javascript_->GetBuffer(),   // $1
+          javascript_->GetWidth(),    // $2
+          javascript_->GetHeight());  // $3
+      }
     }
   }
     

@@ -89,8 +89,7 @@ namespace OrthancStone
 
     void AcquireCompositor(ICompositor* compositor /* takes ownership */);
 
-    virtual void Paint(ICompositor& compositor,
-                       ViewportController& controller) = 0;
+    virtual void Paint(ICompositor& compositor) = 0;
 
     /**
     The second argument is temporary and should be deleted once the migration 

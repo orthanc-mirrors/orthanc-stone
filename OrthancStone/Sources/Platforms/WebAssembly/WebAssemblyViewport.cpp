@@ -123,10 +123,9 @@ namespace OrthancStone
     
     if (that != NULL)
     {
-      if (that->compositor_.get() != NULL &&
-          that->controller_ /* should always be true */)
+      if (that->compositor_.get() != NULL)
       {
-        that->Paint(*that->compositor_, *that->controller_);
+        that->Paint(*that->compositor_);
       }
     } 
     else

@@ -30,19 +30,21 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_PIXMAN)
     set(FirstRun ON)
   endif()
 
-  DownloadPackage(${PIXMAN_MD5} ${PIXMAN_URL} "${PIXMAN_SOURCES_DIR}")
+  if (FirstRun)
+    DownloadPackage(${PIXMAN_MD5} ${PIXMAN_URL} "${PIXMAN_SOURCES_DIR}")
 
-  # Apply a patch for NaCl32: This bypasses the custom implementation of
-  # "cpuid" that makes use of assembly code leading to "unrecognized
-  # instruction" when validating ".nexe" files using "ncval"
-  execute_process(
-    COMMAND ${PATCH_EXECUTABLE} -p0 -N -i ${CMAKE_CURRENT_LIST_DIR}/PixmanConfiguration.patch
-    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    RESULT_VARIABLE Failure
-    )
+    # Apply a patch for NaCl32: This bypasses the custom implementation of
+    # "cpuid" that makes use of assembly code leading to "unrecognized
+    # instruction" when validating ".nexe" files using "ncval"
+    execute_process(
+      COMMAND ${PATCH_EXECUTABLE} -p0 -N -i ${CMAKE_CURRENT_LIST_DIR}/../Patches/pixman-0.34.0.patch
+      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+      RESULT_VARIABLE Failure
+      )
 
-  if (Failure AND FirstRun)
-    message(FATAL_ERROR "Error while patching a file")
+    if (Failure)
+      message(FATAL_ERROR "Error while patching a file")
+    endif()
   endif()
 
   set(PIXMAN_VERSION_MAJOR 0)

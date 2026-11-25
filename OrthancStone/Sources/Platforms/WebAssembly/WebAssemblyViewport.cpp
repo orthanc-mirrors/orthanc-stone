@@ -128,7 +128,13 @@ namespace OrthancStone
       {
         that->Paint(*that->compositor_, that->controller_->GetScene());
       }
-    } 
+
+      if (that->compositor_.get() != NULL &&
+          that->controller2_)
+      {
+        that->Paint(*that->compositor_, that->controller2_->GetScene());
+      }
+    }
     else
     {
       LOG(TRACE) << "WebAssemblyViewport::OnRequestAnimationFrame: the " << 
@@ -169,6 +175,13 @@ namespace OrthancStone
       that->controller_->HandleMousePress(pointer,
                                           that->compositor_->GetCanvasWidth(),
                                           that->compositor_->GetCanvasHeight());        
+
+      if (that->controller2_)
+      {
+        that->controller2_->HandleMousePress(pointer,
+                                             that->compositor_->GetCanvasWidth(),
+                                             that->compositor_->GetCanvasHeight());
+      }
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -186,6 +199,11 @@ namespace OrthancStone
       ConvertMouseEvent(pointer, *mouseEvent, *that->compositor_);
 
       that->controller_->HandleMouseMove(pointer);
+
+      if (that->controller2_)
+      {
+        that->controller2_->HandleMouseMove(pointer);
+      }
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -202,11 +220,63 @@ namespace OrthancStone
       PointerEvent pointer;
       ConvertMouseEvent(pointer, *mouseEvent, *that->compositor_);
       that->controller_->HandleMouseRelease(pointer);
+
+      if (that->controller2_)
+      {
+        that->controller2_->HandleMouseRelease(pointer);
+      }
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
     return true;
   }
+
+
+  EM_BOOL WebAssemblyViewport::OnWheel(int eventType, const EmscriptenWheelEvent *wheelEvent, void *userData)
+  {
+    LOG(TRACE) << __func__;
+    WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
+
+    if (that->controller2_)
+    {
+      const bool fast = wheelEvent->mouse.ctrlKey;
+
+      // Note that MouseWheelDirection is reversed wrt. SDL
+      if (wheelEvent->deltaY < 0)
+      {
+        that->controller2_->HandleMouseWheel(MouseWheelDirection_Up, fast);
+      }
+      else if (wheelEvent->deltaY > 0)
+      {
+        that->controller2_->HandleMouseWheel(MouseWheelDirection_Down, fast);
+      }
+    }
+
+    LOG(TRACE) << "Exiting: " << __func__;
+    return true;
+  }
+
+
+  EM_BOOL WebAssemblyViewport::OnKeyDown(int eventType, const EmscriptenKeyboardEvent *keyEvent, void *userData)
+  {
+    LOG(TRACE) << __func__;
+    WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
+
+    if (that->controller2_ &&
+        keyEvent != NULL &&
+        keyEvent->key[0] != '\0' &&
+        keyEvent->key[1] == '\0' &&
+        keyEvent->key[0] >= 32 &&
+        keyEvent->key[1] <= 126)
+    {
+      const char key = static_cast<char>(keyEvent->key[0]);
+      that->controller2_->HandleKeyDown(key);
+    }
+
+    LOG(TRACE) << "Exiting: " << __func__;
+    return true;
+  }
+
 
   void* WebAssemblyViewport::CreateObjectCookie()
   {
@@ -218,7 +288,7 @@ namespace OrthancStone
     void* cookie = reinterpret_cast<void*>(weakThisPtr);
 
     LOG(TRACE) << "WebAssemblyViewport::CreateObjectCookie() => cookie = " 
-      << cookie << "\n";
+               << cookie << "\n";
 
     return cookie;
   }
@@ -226,7 +296,7 @@ namespace OrthancStone
   WebAssemblyViewport* WebAssemblyViewport::DereferenceObjectCookie(void* cookie)
   {
     LOG(TRACE) << "WebAssemblyViewport::DereferenceObjectCookie(cookie = " 
-      << cookie << ")\n";
+               << cookie << ")\n";
 
     boost::weak_ptr<WebAssemblyViewport>* weakThisPtr = 
       reinterpret_cast<boost::weak_ptr<WebAssemblyViewport>*>(cookie);
@@ -239,7 +309,7 @@ namespace OrthancStone
   void WebAssemblyViewport::ReleaseObjectCookie(void* cookie)
   {
     LOG(TRACE) << "WebAssemblyViewport::ReleaseObjectCookie(cookie = " 
-      << cookie << ")\n";
+               << cookie << ")\n";
 
     boost::weak_ptr<WebAssemblyViewport>* weakThisPtr = 
       reinterpret_cast<boost::weak_ptr<WebAssemblyViewport>*>(cookie);
@@ -266,6 +336,11 @@ namespace OrthancStone
     {
       RefreshCanvasSize();
       compositor_->FitContent(controller_->GetScene());
+
+      if (controller2_)
+      {
+        compositor_->FitContent(controller2_->GetScene());
+      }
 
       void* cookie = CreateObjectCookie();
       OnRequestAnimationFrame(0, cookie);  // Mandatory to work with Firefox
@@ -324,15 +399,30 @@ namespace OrthancStone
           that->controller_->HandleMousePress(event,
                                               that->compositor_->GetCanvasWidth(),
                                               that->compositor_->GetCanvasHeight());
+
+          if (that->controller2_)
+          {
+            that->controller2_->HandleMousePress(event,
+                                                 that->compositor_->GetCanvasWidth(),
+                                                 that->compositor_->GetCanvasHeight());
+          }
           break;
 
         case EMSCRIPTEN_EVENT_TOUCHMOVE:
           that->controller_->HandleMouseMove(event);
+          if (that->controller2_)
+          {
+            that->controller2_->HandleMouseMove(event);
+          }
           break;
 
         case EMSCRIPTEN_EVENT_TOUCHEND:
         case EMSCRIPTEN_EVENT_TOUCHCANCEL:
           that->controller_->HandleMouseRelease(event);
+          if (that->controller2_)
+          {
+            that->controller2_->HandleMouseRelease(event);
+          }
           break;
 
         default:
@@ -355,55 +445,44 @@ namespace OrthancStone
         canvasId_[0] == '#')
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_ParameterOutOfRange,
-        "The canvas identifier must not start with '#'");
+                                      "The canvas identifier must not start with '#'");
     }
 
     // Disable right-click on the canvas (i.e. context menu)
     EM_ASM({
         document.getElementById(UTF8ToString($0)).oncontextmenu = 
-        function(event)
-        {
-          event.preventDefault();
-        }
+          function(event)
+          {
+            event.preventDefault();
+          }
       },
       canvasId_.c_str()   // $0
       );
 
     // It is not possible to monitor the resizing of individual
     // canvas, so we track the full window of the browser
-    emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW,
-                                   reinterpret_cast<void*>(this),
-                                   false,
-                                   OnResize);
+    emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, false, OnResize);
 
     if (enableEmscriptenMouseEvents_)
     {
-
       // if any of this function causes an error in the console, please
       // make sure you are using the new (as of 1.39.x) version of 
       // emscripten element lookup rules( pass 
       // "-s DISABLE_DEPRECATED_FIND_EVENT_TARGET_BEHAVIOR=1" to the linker.
 
-      emscripten_set_mousedown_callback(canvasCssSelector_.c_str(),
-                                        reinterpret_cast<void*>(this),
-                                        false,
-                                        OnMouseDown);
+      emscripten_set_mousedown_callback(canvasCssSelector_.c_str(), this, false, OnMouseDown);
+      emscripten_set_mousemove_callback(canvasCssSelector_.c_str(), this, false, OnMouseMove);
+      emscripten_set_mouseup_callback(canvasCssSelector_.c_str(), this, false, OnMouseUp);
 
-      emscripten_set_mousemove_callback(canvasCssSelector_.c_str(),
-                                        reinterpret_cast<void*>(this),
-                                        false,
-                                        OnMouseMove);
+      emscripten_set_touchstart_callback(canvasCssSelector_.c_str(), this, false, OnTouch);
+      emscripten_set_touchend_callback(canvasCssSelector_.c_str(), this, false, OnTouch);
+      emscripten_set_touchmove_callback(canvasCssSelector_.c_str(), this, false, OnTouch);
+      emscripten_set_touchcancel_callback(canvasCssSelector_.c_str(), this, false, OnTouch);
 
-      emscripten_set_mouseup_callback(canvasCssSelector_.c_str(),
-                                      reinterpret_cast<void*>(this),
-                                      false,
-                                      OnMouseUp);
-
-      emscripten_set_touchstart_callback(canvasCssSelector_.c_str(), reinterpret_cast<void*>(this), false, OnTouch);
-      emscripten_set_touchend_callback(canvasCssSelector_.c_str(), reinterpret_cast<void*>(this), false, OnTouch);
-      emscripten_set_touchmove_callback(canvasCssSelector_.c_str(), reinterpret_cast<void*>(this), false, OnTouch);
-      emscripten_set_touchcancel_callback(canvasCssSelector_.c_str(), reinterpret_cast<void*>(this), false, OnTouch);
+      emscripten_set_wheel_callback(canvasCssSelector_.c_str(), this, EM_TRUE, OnWheel);
     }
+
+    emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, OnKeyDown);
 
     RefreshCanvasSize();
   }
@@ -412,29 +491,23 @@ namespace OrthancStone
   {
     LOG(TRACE) << "WebAssemblyViewport::~WebAssemblyViewport()\n";
     
-    emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW,
-                                   reinterpret_cast<void*>(this),
-                                   false,
-                                   NULL);
+    emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, false, NULL);
 
     if (enableEmscriptenMouseEvents_)
     {
+      emscripten_set_mousedown_callback(canvasCssSelector_.c_str(), this, false, NULL);
+      emscripten_set_mousemove_callback(canvasCssSelector_.c_str(), this, false, NULL);
+      emscripten_set_mouseup_callback(canvasCssSelector_.c_str(), this, false, NULL);
 
-      emscripten_set_mousedown_callback(canvasCssSelector_.c_str(),
-                                        reinterpret_cast<void*>(this),
-                                        false,
-                                        NULL);
+      emscripten_set_touchstart_callback(canvasCssSelector_.c_str(), this, false, NULL);
+      emscripten_set_touchend_callback(canvasCssSelector_.c_str(), this, false, NULL);
+      emscripten_set_touchmove_callback(canvasCssSelector_.c_str(), this, false, NULL);
+      emscripten_set_touchcancel_callback(canvasCssSelector_.c_str(), this, false, NULL);
 
-      emscripten_set_mousemove_callback(canvasCssSelector_.c_str(),
-                                        reinterpret_cast<void*>(this),
-                                        false,
-                                        NULL);
-
-      emscripten_set_mouseup_callback(canvasCssSelector_.c_str(),
-                                      reinterpret_cast<void*>(this),
-                                      false,
-                                      NULL);
+      emscripten_set_wheel_callback(canvasCssSelector_.c_str(), this, EM_TRUE, NULL);
     }
+
+    emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, NULL);
   }
   
   IViewport::ILock* WebAssemblyViewport::Lock()
@@ -452,7 +525,7 @@ namespace OrthancStone
     if (result != EMSCRIPTEN_RESULT_SUCCESS)
     {
       LOG(WARNING) << "WebAssemblyViewport::RefreshCanvasSize failed to "
-        << "retrieve CSS size for " << GetCanvasCssSelector();
+                   << "retrieve CSS size for " << GetCanvasCssSelector();
     }
 
     unsigned int canvasWidth, canvasHeight;
@@ -483,6 +556,25 @@ namespace OrthancStone
     if (compositor_.get() != NULL)
     {
       compositor_->SetCanvasSize(canvasWidth, canvasHeight);
+    }
+  }
+
+
+  void WebAssemblyViewport::AcquireController(IController* controller /* takes ownership */)
+  {
+    std::unique_ptr<IController> protection(controller);
+
+    if (controller == NULL)
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
+    }
+    else if (controller2_.get() != NULL)
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
+    }
+    else
+    {
+      controller2_.reset(protection.release());
     }
   }
 }

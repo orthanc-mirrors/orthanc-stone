@@ -51,13 +51,38 @@ namespace OrthancStone
   class WebAssemblyViewport : public IViewport,
                               public boost::enable_shared_from_this<WebAssemblyViewport>
   {
+  public:
+    class IController : public boost::noncopyable
+    {
+    public:
+      virtual ~IController()
+      {
+      }
+
+      virtual Scene2D& GetScene() const = 0;
+
+      virtual void HandleMousePress(const PointerEvent& event,
+                                    unsigned int canvasWidth,
+                                    unsigned int canvasHeight) = 0;
+
+      virtual void HandleMouseMove(const PointerEvent& event) = 0;
+
+      virtual void HandleMouseRelease(const PointerEvent& event) = 0;
+
+      virtual void HandleMouseWheel(MouseWheelDirection direction,
+                                    bool fast) = 0;
+
+      virtual void HandleKeyDown(char key) = 0;
+    };
+
   private:
     class WasmLock;
     
     std::string                           canvasId_;
     std::string                           canvasCssSelector_;
     std::unique_ptr<ICompositor>          compositor_;
-    boost::shared_ptr<ViewportController> controller_;
+    std::unique_ptr<IController>          controller2_;
+    boost::shared_ptr<ViewportController> controller_;   // TODO Refactoring - Remove this
     bool                                  enableEmscriptenMouseEvents_;
 
     static EM_BOOL OnRequestAnimationFrame(double time, void *userData);
@@ -71,6 +96,10 @@ namespace OrthancStone
     static EM_BOOL OnMouseUp(int eventType, const EmscriptenMouseEvent *mouseEvent, void *userData);
 
     static EM_BOOL OnTouch(int eventType, const EmscriptenTouchEvent *mouseEvent, void *userData);
+
+    static EM_BOOL OnWheel(int eventType, const EmscriptenWheelEvent *wheelEvent, void *userData);
+
+    static EM_BOOL OnKeyDown(int eventType, const EmscriptenKeyboardEvent *keyEvent, void *userData);
 
   protected:
     void Invalidate();
@@ -160,6 +189,8 @@ namespace OrthancStone
     }
 
     void FitForPrint();
+
+    void AcquireController(IController* controller /* takes ownership */);
 
     const boost::shared_ptr<ViewportController>& GetController() const
     {

@@ -36,7 +36,8 @@ namespace OrthancStone
                              bool enableEmscriptenMouseEvents);
 
   protected:
-    virtual void Paint(ICompositor& compositor) ORTHANC_OVERRIDE;
+    virtual void Paint(ICompositor& compositor,
+                       const Scene2D& scene) ORTHANC_OVERRIDE;
     
   public:
     static boost::shared_ptr<WebAssemblyCairoViewport> Create(const std::string& canvasId,

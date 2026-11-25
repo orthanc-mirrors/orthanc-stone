@@ -123,9 +123,10 @@ namespace OrthancStone
     
     if (that != NULL)
     {
-      if (that->compositor_.get() != NULL)
+      if (that->compositor_.get() != NULL &&
+          that->controller_)
       {
-        that->Paint(*that->compositor_);
+        that->Paint(*that->compositor_, that->controller_->GetScene());
       }
     } 
     else
@@ -328,18 +329,12 @@ namespace OrthancStone
           break;
 
         case EMSCRIPTEN_EVENT_TOUCHMOVE:
-          if (that->controller_->HasActiveTracker())
-          {
-            that->controller_->HandleMouseMove(event);
-          }
+          that->controller_->HandleMouseMove(event);
           break;
 
         case EMSCRIPTEN_EVENT_TOUCHEND:
         case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-          if (that->controller_->HasActiveTracker())
-          {
-            that->controller_->HandleMouseRelease(event);
-          }
+          that->controller_->HandleMouseRelease(event);
           break;
 
         default:

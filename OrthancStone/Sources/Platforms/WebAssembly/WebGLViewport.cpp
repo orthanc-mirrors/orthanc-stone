@@ -29,14 +29,12 @@
 
 namespace OrthancStone
 {
-  void WebGLViewport::Paint(ICompositor& compositor)
+  void WebGLViewport::Paint(ICompositor& compositor,
+                            const Scene2D& scene)
   {
     try
     {
-      if (GetController())
-      {
-        compositor.Refresh(GetController()->GetScene());
-      }
+      compositor.Refresh(scene);
 
       /**
        * No need to manually swap the buffer: "Rendered WebGL content

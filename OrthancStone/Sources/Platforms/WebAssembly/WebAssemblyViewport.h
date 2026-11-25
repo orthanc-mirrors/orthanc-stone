@@ -59,8 +59,6 @@ namespace OrthancStone
     std::unique_ptr<ICompositor>          compositor_;
     boost::shared_ptr<ViewportController> controller_;
     bool                                  enableEmscriptenMouseEvents_;
-    unsigned int                          canvasWidth_;
-    unsigned int                          canvasHeight_;
 
     static EM_BOOL OnRequestAnimationFrame(double time, void *userData);
     
@@ -141,16 +139,6 @@ namespace OrthancStone
     static void ReleaseObjectCookie(void* cookie);
 
     void RefreshCanvasSize();
-
-    unsigned int GetCanvasWidth() const
-    {
-      return canvasWidth_;
-    }
-    
-    unsigned int GetCanvasHeight()
-    {
-      return canvasHeight_;
-    }
 
   public:
     virtual ILock* Lock() ORTHANC_OVERRIDE;

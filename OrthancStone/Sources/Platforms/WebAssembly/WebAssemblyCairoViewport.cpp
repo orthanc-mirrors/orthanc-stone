@@ -100,9 +100,9 @@ namespace OrthancStone
 
   WebAssemblyCairoViewport::WebAssemblyCairoViewport(const std::string& canvasId,
                                                      bool enableEmscriptenMouseEvents) :
-    WebAssemblyViewport(canvasId,enableEmscriptenMouseEvents)
+    WebAssemblyViewport(canvasId, enableEmscriptenMouseEvents)
   {
-    AcquireCompositor(new CairoCompositor(GetCanvasWidth(), GetCanvasHeight()));
+    AcquireCompositor(new CairoCompositor(0, 0));
   }
   
 

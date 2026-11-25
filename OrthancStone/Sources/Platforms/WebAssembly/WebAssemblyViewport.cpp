@@ -298,9 +298,7 @@ namespace OrthancStone
 #else
     canvasCssSelector_(canvasId),
 #endif
-    enableEmscriptenMouseEvents_(enableEmscriptenMouseEvents),
-    canvasWidth_(0),
-    canvasHeight_(0)
+    enableEmscriptenMouseEvents_(enableEmscriptenMouseEvents)
   {
   }
 
@@ -457,6 +455,8 @@ namespace OrthancStone
         << "retrieve CSS size for " << GetCanvasCssSelector();
     }
 
+    unsigned int canvasWidth, canvasHeight;
+
     /**
      * Emscripten has the function emscripten_get_element_css_size()
      * to query the width and height of a named HTML element. I'm
@@ -469,20 +469,20 @@ namespace OrthancStone
     if (w > 0 &&
         h > 0)
     {
-      canvasWidth_ = static_cast<unsigned int>(boost::math::iround(w));
-      canvasHeight_ = static_cast<unsigned int>(boost::math::iround(h));
+      canvasWidth = static_cast<unsigned int>(boost::math::iround(w));
+      canvasHeight = static_cast<unsigned int>(boost::math::iround(h));
     }
     else
     {
-      canvasWidth_ = 0;
-      canvasHeight_ = 0;
+      canvasWidth = 0;
+      canvasHeight = 0;
     }
 
-    emscripten_set_canvas_element_size(GetCanvasCssSelector().c_str(), canvasWidth_, canvasHeight_);
+    emscripten_set_canvas_element_size(GetCanvasCssSelector().c_str(), canvasWidth, canvasHeight);
 
     if (compositor_.get() != NULL)
     {
-      compositor_->SetCanvasSize(canvasWidth_, canvasHeight_);
+      compositor_->SetCanvasSize(canvasWidth, canvasHeight);
     }
   }
 }

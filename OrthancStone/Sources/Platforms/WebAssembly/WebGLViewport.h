@@ -34,6 +34,7 @@ namespace OrthancStone
     OpenGL::WebAssemblyOpenGLContext  context_;
     
     WebGLViewport(const std::string& canvasId,
+                  bool focusable,
                   bool enableEmscriptenMouseEvents);
 
   protected:
@@ -42,7 +43,8 @@ namespace OrthancStone
     
   public:
     static boost::shared_ptr<WebGLViewport> Create(const std::string& canvasId,
-                                                   bool enableEmscriptenMouseEvents = true);
+                                                   bool focusable,
+                                                   bool enableEmscriptenMouseEvents);
 
     virtual ~WebGLViewport();
 

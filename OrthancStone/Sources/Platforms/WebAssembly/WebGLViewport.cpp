@@ -62,18 +62,21 @@ namespace OrthancStone
   }
     
 
-  WebGLViewport::WebGLViewport(const std::string& canvasId, bool enableEmscriptenMouseEvents) :
-    WebAssemblyViewport(canvasId,enableEmscriptenMouseEvents),
+  WebGLViewport::WebGLViewport(const std::string& canvasId,
+                               bool focusable,
+                               bool enableEmscriptenMouseEvents) :
+    WebAssemblyViewport(canvasId, focusable, enableEmscriptenMouseEvents),
     context_(GetCanvasCssSelector())
   {
     AcquireCompositor(new OpenGLCompositor(context_));
   }
 
-  boost::shared_ptr<WebGLViewport> WebGLViewport::Create(
-    const std::string& canvasId, bool enableEmscriptenMouseEvents)
+  boost::shared_ptr<WebGLViewport> WebGLViewport::Create(const std::string& canvasId,
+                                                         bool focusable,
+                                                         bool enableEmscriptenMouseEvents)
   {
     boost::shared_ptr<WebGLViewport> that = boost::shared_ptr<WebGLViewport>(
-        new WebGLViewport(canvasId, enableEmscriptenMouseEvents));
+        new WebGLViewport(canvasId, focusable, enableEmscriptenMouseEvents));
     
     that->WebAssemblyViewport::PostConstructor();
     return that;

@@ -99,18 +99,20 @@ namespace OrthancStone
     
 
   WebAssemblyCairoViewport::WebAssemblyCairoViewport(const std::string& canvasId,
+                                                     bool focusable,
                                                      bool enableEmscriptenMouseEvents) :
-    WebAssemblyViewport(canvasId, enableEmscriptenMouseEvents)
+    WebAssemblyViewport(canvasId, focusable, enableEmscriptenMouseEvents)
   {
     AcquireCompositor(new CairoCompositor(0, 0));
   }
   
 
-  boost::shared_ptr<WebAssemblyCairoViewport> WebAssemblyCairoViewport::Create(
-    const std::string& canvasId, bool enableEmscriptenMouseEvents)
+  boost::shared_ptr<WebAssemblyCairoViewport> WebAssemblyCairoViewport::Create(const std::string& canvasId,
+                                                                               bool focusable,
+                                                                               bool enableEmscriptenMouseEvents)
   {
     boost::shared_ptr<WebAssemblyCairoViewport> that = boost::shared_ptr<WebAssemblyCairoViewport>(
-        new WebAssemblyCairoViewport(canvasId, enableEmscriptenMouseEvents));
+        new WebAssemblyCairoViewport(canvasId, focusable, enableEmscriptenMouseEvents));
     
     that->WebAssemblyViewport::PostConstructor();
     return that;

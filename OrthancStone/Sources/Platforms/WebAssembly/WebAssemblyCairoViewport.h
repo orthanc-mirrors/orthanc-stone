@@ -33,6 +33,7 @@ namespace OrthancStone
     std::unique_ptr<Orthanc::ImageAccessor>  javascript_;
         
     WebAssemblyCairoViewport(const std::string& canvasId,
+                             bool focusable,
                              bool enableEmscriptenMouseEvents);
 
   protected:
@@ -41,7 +42,8 @@ namespace OrthancStone
     
   public:
     static boost::shared_ptr<WebAssemblyCairoViewport> Create(const std::string& canvasId,
-                                                              bool enableEmscriptenMouseEvents = true);
+                                                              bool focusable,
+                                                              bool enableEmscriptenMouseEvents);
 
     virtual ~WebAssemblyCairoViewport()
     {

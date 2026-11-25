@@ -156,11 +156,11 @@ namespace OrthancStone
       {
         if (useOpenGL)
         {
-          viewport_ = OrthancStone::WebGLViewport::Create(canvasId);
+          viewport_ = OrthancStone::WebGLViewport::Create(canvasId, true /* focusable */, true);
         }
         else
         {
-          viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvasId);
+          viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvasId, true /* focusable */, true);
         }
 
         std::string font;
@@ -175,7 +175,7 @@ namespace OrthancStone
         controllers.push_back(viewport_->GetController());
         core_->CreateComponents(GetContext(), controllers);
 
-        emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_FALSE, OnKeyDown);
+        emscripten_set_keydown_callback(viewport_->GetCanvasCssSelector().c_str(), this, EM_FALSE, OnKeyDown);
         emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, EM_TRUE, OnWheel);
       }
     }
@@ -236,7 +236,7 @@ extern "C"
   {
     try
     {
-      application_->Setup(canvasId, true);
+      application_->Setup(canvasId, false);
     }
     EXTERN_CATCH_EXCEPTIONS;
   }

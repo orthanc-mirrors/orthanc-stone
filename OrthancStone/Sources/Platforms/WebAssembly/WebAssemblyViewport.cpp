@@ -167,6 +167,15 @@ namespace OrthancStone
 
     LOG(TRACE) << "mouse down: " << that->GetCanvasCssSelector();      
 
+    if (that->focusable_)
+    {
+      EM_ASM({
+          document.getElementById(UTF8ToString($0)).focus();
+        },
+        that->GetCanvasId().c_str()   // $0
+        );
+    }
+
     if (that->compositor_.get() != NULL)
     {
       PointerEvent pointer;
@@ -365,14 +374,16 @@ namespace OrthancStone
 #pragma message("WARNING: DISABLE_DEPRECATED_FIND_EVENT_TARGET_BEHAVIOR is not defined or equal to 0. Stone will use the OLD Emscripten rules for DOM element selection.")
 #endif
 
-  WebAssemblyViewport::WebAssemblyViewport(
-    const std::string& canvasId, bool enableEmscriptenMouseEvents) :
+  WebAssemblyViewport::WebAssemblyViewport(const std::string& canvasId,
+                                           bool focusable,
+                                           bool enableEmscriptenMouseEvents) :
     canvasId_(canvasId),
 #if DISABLE_DEPRECATED_FIND_EVENT_TARGET_BEHAVIOR == 1
     canvasCssSelector_("#" + canvasId),
 #else
     canvasCssSelector_(canvasId),
 #endif
+    focusable_(focusable),
     enableEmscriptenMouseEvents_(enableEmscriptenMouseEvents)
   {
   }

@@ -83,6 +83,7 @@ namespace OrthancStone
     std::unique_ptr<ICompositor>          compositor_;
     std::unique_ptr<IController>          controller2_;
     boost::shared_ptr<ViewportController> controller_;   // TODO Refactoring - Remove this
+    bool                                  focusable_;
     bool                                  enableEmscriptenMouseEvents_;
 
     static EM_BOOL OnRequestAnimationFrame(double time, void *userData);
@@ -124,6 +125,7 @@ namespace OrthancStone
     to interactors is finished. It should be set to "true" for new applications.
     */
     WebAssemblyViewport(const std::string& canvasId, 
+                        bool focusable,
                         bool enableEmscriptenMouseEvents);
 
     void PostConstructor();

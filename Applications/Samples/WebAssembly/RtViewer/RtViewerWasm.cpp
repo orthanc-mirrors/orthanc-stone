@@ -100,7 +100,7 @@ namespace OrthancStone
   boost::shared_ptr<IViewport> RtViewerView::CreateViewport(
     const std::string& canvasId)
   {
-    boost::shared_ptr<IViewport> viewport = WebGLViewport::Create(canvasId);
+    boost::shared_ptr<IViewport> viewport = WebGLViewport::Create(canvasId, true, true);
 
     void* userData = reinterpret_cast<void*>(this);
 

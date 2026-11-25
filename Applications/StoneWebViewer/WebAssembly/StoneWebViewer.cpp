@@ -3253,12 +3253,12 @@ private:
     if (softwareRendering)
     {
       LOG(INFO) << "Creating Cairo viewport in canvas: " << canvas;
-      viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvas);
+      viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvas, false /* not focusable */, true);
     }
     else
     {
       LOG(INFO) << "Creating WebGL viewport in canvas: " << canvas;
-      viewport_ = OrthancStone::WebGLViewport::Create(canvas);
+      viewport_ = OrthancStone::WebGLViewport::Create(canvas, false /* not focusable */, true);
     }
 
     {

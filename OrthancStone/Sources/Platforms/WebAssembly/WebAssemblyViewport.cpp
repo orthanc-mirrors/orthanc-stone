@@ -108,31 +108,46 @@ namespace OrthancStone
   };
 
 
+  void WebAssemblyViewport::PaintInternal()
+  {
+    if (controller_)
+    {
+      Paint(controller_->GetScene());
+    }
+
+    if (controller2_)
+    {
+      Paint(controller2_->GetScene());
+    }
+  }
+
+
   EM_BOOL WebAssemblyViewport::OnRequestAnimationFrame(double time, void *userData)
   {
     LOG(TRACE) << __func__;
 
-    WebAssemblyViewport* that = 
-      WebAssemblyViewport::DereferenceObjectCookie(userData);
+    /**
+     * The "that" object is always valid. Indeed, if the
+     * "WebAssemblyViewport" gets destructed and a pending redraw
+     * request is still pending, the function
+     * "emscripten_cancel_animation_frame()" will be invoked in the
+     * destructor to cancel it. (*)
+     **/
+    WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
+
+    assert(that->hasPendingRequestAnimationFrame_);
+    that->hasPendingRequestAnimationFrame_ = false;
     
     if (that != NULL)
     {
-      if (that->controller_)
-      {
-        that->Paint(that->controller_->GetScene());
-      }
-
-      if (that->controller2_)
-      {
-        that->Paint(that->controller2_->GetScene());
-      }
+      that->PaintInternal();
     }
     else
     {
       LOG(TRACE) << "WebAssemblyViewport::OnRequestAnimationFrame: the " << 
         "WebAssemblyViewport is deleted and Paint will not be called.";
     }
-    WebAssemblyViewport::ReleaseObjectCookie(userData);
+
     LOG(TRACE) << "Exiting: " << __func__;
     return true;
   }
@@ -265,56 +280,17 @@ namespace OrthancStone
   }
 
 
-  void* WebAssemblyViewport::CreateObjectCookie()
-  {
-    boost::weak_ptr<WebAssemblyViewport>* weakThisPtr = 
-      new boost::weak_ptr<WebAssemblyViewport>();
-    
-    *weakThisPtr = shared_from_this();
-
-    void* cookie = reinterpret_cast<void*>(weakThisPtr);
-
-    LOG(TRACE) << "WebAssemblyViewport::CreateObjectCookie() => cookie = " 
-               << cookie << "\n";
-
-    return cookie;
-  }
-
-  WebAssemblyViewport* WebAssemblyViewport::DereferenceObjectCookie(void* cookie)
-  {
-    LOG(TRACE) << "WebAssemblyViewport::DereferenceObjectCookie(cookie = " 
-               << cookie << ")\n";
-
-    boost::weak_ptr<WebAssemblyViewport>* weakThisPtr = 
-      reinterpret_cast<boost::weak_ptr<WebAssemblyViewport>*>(cookie);
-
-    boost::shared_ptr<WebAssemblyViewport> sharedThis = weakThisPtr->lock();
-
-    return sharedThis.get();
-  }
-
-  void WebAssemblyViewport::ReleaseObjectCookie(void* cookie)
-  {
-    LOG(TRACE) << "WebAssemblyViewport::ReleaseObjectCookie(cookie = " 
-               << cookie << ")\n";
-
-    boost::weak_ptr<WebAssemblyViewport>* weakThisPtr = 
-      reinterpret_cast<boost::weak_ptr<WebAssemblyViewport>*>(cookie);
-    
-    delete weakThisPtr;
-  }
-
   void WebAssemblyViewport::Invalidate()
   {
     LOG(TRACE) << "WebAssemblyViewport::Invalidate()\n";
 
-#if 1
-    emscripten_request_animation_frame(OnRequestAnimationFrame, CreateObjectCookie());
-#else
-    animationFrameCallbackIds_.push_back(
-      emscripten_request_animation_frame(OnRequestAnimationFrame, CreateObjectCookie()));
-#endif
+    if (!hasPendingRequestAnimationFrame_)
+    {
+      hasPendingRequestAnimationFrame_ = true;
+      pendingRequestAnimationFrameId_ = emscripten_request_animation_frame(OnRequestAnimationFrame, this);
+    }
   }
+
 
   void WebAssemblyViewport::FitForPrint()
   {
@@ -328,10 +304,10 @@ namespace OrthancStone
         GetCompositor().FitContent(controller2_->GetScene());
       }
 
-      void* cookie = CreateObjectCookie();
-      OnRequestAnimationFrame(0, cookie);  // Mandatory to work with Firefox
+      PaintInternal();  // Mandatory to work with Firefox
     }
   }
+
 
 #if DISABLE_DEPRECATED_FIND_EVENT_TARGET_BEHAVIOR == 1
 // everything OK..... we're using the new setting
@@ -349,7 +325,9 @@ namespace OrthancStone
     canvasCssSelector_(canvasId),
 #endif
     focusable_(focusable),
-    enableEmscriptenMouseEvents_(enableEmscriptenMouseEvents)
+    enableEmscriptenMouseEvents_(enableEmscriptenMouseEvents),
+    hasPendingRequestAnimationFrame_(false),
+    pendingRequestAnimationFrameId_(0)
   {
   }
 
@@ -487,8 +465,19 @@ namespace OrthancStone
     {
       emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, NULL);
     }
+
+    if (hasPendingRequestAnimationFrame_)
+    {
+      /**
+       * During the destruction, cancel any pending redraw
+       * request. This ensures that the "that" pointer in
+       * "OnRequestAnimationFrame()" is always valid. (*)
+       **/
+      emscripten_cancel_animation_frame(pendingRequestAnimationFrameId_);
+    }
   }
-  
+
+
   IViewport::ILock* WebAssemblyViewport::Lock()
   {
     return new WasmLock(*this);

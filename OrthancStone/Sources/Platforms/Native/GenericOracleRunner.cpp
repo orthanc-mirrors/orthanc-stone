@@ -42,8 +42,11 @@
 #  include <dcmtk/dcmdata/dcfilefo.h>
 #endif
 
+#if ORTHANC_ENABLE_CURL == 1
+#  include <HttpClient.h>
+#endif
+
 #include <Compression/GzipCompressor.h>
-#include <HttpClient.h>
 #include <Logging.h>
 #include <OrthancException.h>
 #include <SystemToolbox.h>
@@ -52,20 +55,25 @@
 #include <boost/filesystem.hpp>
 
 
+#if ORTHANC_ENABLE_DCMTK == 1
 static std::string GetFileSystemCacheKey(const std::string& path)
 {
   return "file|" + path;
 }
+#endif
 
 
+#if ORTHANC_ENABLE_DCMTK == 1
 static std::string GetSopInstanceUidCacheKey(const std::string& uid)
 {
   return "sop|" + uid;
 }
+#endif
 
 
 namespace OrthancStone
 {
+#if ORTHANC_ENABLE_CURL == 1
   static void CopyHttpHeaders(Orthanc::HttpClient& client,
                               const Orthanc::HttpClient::HttpHeaders& headers)
   {
@@ -75,8 +83,10 @@ namespace OrthancStone
       client.AddHeader(it->first, it->second);
     }
   }
+#endif
 
 
+#if ORTHANC_ENABLE_CURL == 1
   static void DecodeAnswer(std::string& answer,
                            const Orthanc::HttpClient::HttpHeaders& headers)
   {
@@ -116,8 +126,10 @@ namespace OrthancStone
                 << " to " << answer.size() << " bytes";
     }
   }
+#endif
 
 
+#if ORTHANC_ENABLE_CURL == 1
   static void RunHttpCommand(std::string& answer,
                              Orthanc::HttpClient::HttpHeaders& answerHeaders,
                              const HttpCommand& command)
@@ -145,11 +157,13 @@ namespace OrthancStone
 
     DecodeAnswer(answer, answerHeaders);
   }
+#endif
 
 
   static void RunInternal(OracleCallback& callback,
                           const HttpCommand& command)
   {
+#if ORTHANC_ENABLE_CURL == 1
     std::string answer;
     Orthanc::HttpClient::HttpHeaders answerHeaders;
     RunHttpCommand(answer, answerHeaders, command);
@@ -158,9 +172,13 @@ namespace OrthancStone
     message->SwapAnswer(answer);
     
     callback.NotifySuccess(message.release());
+#else
+    throw Orthanc::OrthancException(Orthanc::ErrorCode_NotImplemented, "curl is disabled");
+#endif
   }
 
   
+#if ORTHANC_ENABLE_CURL == 1
   static void RunOrthancRestApiCommand(std::string& answer,
                                        Orthanc::HttpClient::HttpHeaders& answerHeaders,
                                        const Orthanc::WebServiceParameters& orthanc,
@@ -183,12 +201,14 @@ namespace OrthancStone
     client.ClearBody();
     DecodeAnswer(answer, answerHeaders);
   }
+#endif
 
   
   static void RunInternal(OracleCallback& callback,
                           const Orthanc::WebServiceParameters& orthanc,
                           const OrthancRestApiCommand& command)
   {
+#if ORTHANC_ENABLE_CURL == 1
     std::string answer;
     Orthanc::HttpClient::HttpHeaders answerHeaders;
     RunOrthancRestApiCommand(answer, answerHeaders, orthanc, command);
@@ -197,6 +217,9 @@ namespace OrthancStone
     message->SwapAnswer(answer);
 
     callback.NotifySuccess(message.release());
+#else
+    throw Orthanc::OrthancException(Orthanc::ErrorCode_NotImplemented, "curl is disabled");
+#endif
   }
 
 
@@ -204,6 +227,7 @@ namespace OrthancStone
                           const Orthanc::WebServiceParameters& orthanc,
                           const GetOrthancImageCommand& command)
   {
+#if ORTHANC_ENABLE_CURL == 1
     Orthanc::HttpClient client(orthanc, command.GetUri());
     client.SetRedirectionFollowed(false);
     client.SetTimeout(command.GetTimeout());
@@ -217,6 +241,9 @@ namespace OrthancStone
     DecodeAnswer(answer, answerHeaders);
 
     command.ProcessHttpAnswer(callback, answer, answerHeaders);
+#else
+    throw Orthanc::OrthancException(Orthanc::ErrorCode_NotImplemented, "curl is disabled");
+#endif
   }
 
 
@@ -224,6 +251,7 @@ namespace OrthancStone
                           const Orthanc::WebServiceParameters& orthanc,
                           const GetOrthancWebViewerJpegCommand& command)
   {
+#if ORTHANC_ENABLE_CURL == 1
     Orthanc::HttpClient client(orthanc, command.GetUri());
     client.SetRedirectionFollowed(false);
     client.SetTimeout(command.GetTimeout());
@@ -237,6 +265,9 @@ namespace OrthancStone
     DecodeAnswer(answer, answerHeaders);
 
     command.ProcessHttpAnswer(callback, answer);
+#else
+    throw Orthanc::OrthancException(Orthanc::ErrorCode_NotImplemented, "curl is disabled");
+#endif
   }
 
 

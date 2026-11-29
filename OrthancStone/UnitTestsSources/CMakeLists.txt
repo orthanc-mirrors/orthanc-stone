@@ -26,7 +26,11 @@ project(UnitTests)
 
 set(ORTHANC_FRAMEWORK_DEFAULT_VERSION "mainline")
 set(ORTHANC_FRAMEWORK_DEFAULT_SOURCE "hg")
+
 include(${CMAKE_SOURCE_DIR}/../Resources/CMake/OrthancStoneParameters.cmake)
+
+set(TARGET_PLATFORM_NATIVE ON CACHE INTERNAL "")
+set(ENABLE_THREADS ON CACHE INTERNAL "")
 
 if (ORTHANC_FRAMEWORK_SOURCE STREQUAL "system")
   set(ORTHANC_BOOST_COMPONENTS program_options)
@@ -58,6 +62,8 @@ add_executable(UnitTests
   ${GOOGLE_TEST_SOURCES}
   ${ORTHANC_STONE_SOURCES}
   )
+
+target_link_libraries(UnitTests ${DCMTK_LIBRARIES} ${GOOGLE_TEST_LIBRARIES})
 
 if (COMMAND DefineSourceBasenameForTarget)
   DefineSourceBasenameForTarget(UnitTests)

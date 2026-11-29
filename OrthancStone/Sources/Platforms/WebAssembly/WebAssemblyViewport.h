@@ -80,7 +80,6 @@ namespace OrthancStone
     
     std::string                           canvasId_;
     std::string                           canvasCssSelector_;
-    std::unique_ptr<ICompositor>          compositor_;
     std::unique_ptr<IController>          controller2_;
     boost::shared_ptr<ViewportController> controller_;   // TODO Refactoring - Remove this
     bool                                  focusable_;
@@ -105,20 +104,9 @@ namespace OrthancStone
   protected:
     void Invalidate();
     
-    void ClearCompositor()
-    {
-      compositor_.reset();
-    }
+    virtual ICompositor& GetCompositor() = 0;
 
-    bool HasCompositor() const
-    {
-      return compositor_.get() != NULL;
-    }
-
-    void AcquireCompositor(ICompositor* compositor /* takes ownership */);
-
-    virtual void Paint(ICompositor& compositor,
-                       const Scene2D& scene) = 0;
+    virtual void Paint(const Scene2D& scene) = 0;
 
     /**
     The second argument is temporary and should be deleted once the migration 

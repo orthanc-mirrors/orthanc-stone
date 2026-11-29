@@ -24,17 +24,15 @@
 #include "WebGLViewport.h"
 
 #include "../../StoneException.h"
-#include "../../Scene2D/OpenGLCompositor.h"
 #include "../../Scene2DViewport/ViewportController.h"
 
 namespace OrthancStone
 {
-  void WebGLViewport::Paint(ICompositor& compositor,
-                            const Scene2D& scene)
+  void WebGLViewport::Paint(const Scene2D& scene)
   {
     try
     {
-      compositor.Refresh(scene);
+      compositor_->Refresh(scene);
 
       /**
        * No need to manually swap the buffer: "Rendered WebGL content
@@ -66,9 +64,9 @@ namespace OrthancStone
                                bool focusable,
                                bool enableEmscriptenMouseEvents) :
     WebAssemblyViewport(canvasId, focusable, enableEmscriptenMouseEvents),
-    context_(GetCanvasCssSelector())
+    context_(GetCanvasCssSelector()),
+    compositor_(new OpenGLCompositor(context_))
   {
-    AcquireCompositor(new OpenGLCompositor(context_));
   }
 
   boost::shared_ptr<WebGLViewport> WebGLViewport::Create(const std::string& canvasId,
@@ -80,12 +78,5 @@ namespace OrthancStone
     
     that->WebAssemblyViewport::PostConstructor();
     return that;
-  }
-
-  WebGLViewport::~WebGLViewport()
-  {
-    // Make sure to delete the compositor before its parent "context_" gets
-    // deleted
-    ClearCompositor();
   }
 }

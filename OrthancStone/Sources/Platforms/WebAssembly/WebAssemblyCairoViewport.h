@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include "../../Scene2D/CairoCompositor.h"
 #include "WebAssemblyViewport.h"
 
 namespace OrthancStone
@@ -30,6 +31,7 @@ namespace OrthancStone
   class WebAssemblyCairoViewport : public WebAssemblyViewport
   {
   private:
+    CairoCompositor                          compositor_;
     std::unique_ptr<Orthanc::ImageAccessor>  javascript_;
         
     WebAssemblyCairoViewport(const std::string& canvasId,
@@ -37,17 +39,16 @@ namespace OrthancStone
                              bool enableEmscriptenMouseEvents);
 
   protected:
-    virtual void Paint(ICompositor& compositor,
-                       const Scene2D& scene) ORTHANC_OVERRIDE;
+    virtual ICompositor& GetCompositor() ORTHANC_OVERRIDE
+    {
+      return compositor_;
+    }
+
+    virtual void Paint(const Scene2D& scene) ORTHANC_OVERRIDE;
     
   public:
     static boost::shared_ptr<WebAssemblyCairoViewport> Create(const std::string& canvasId,
                                                               bool focusable,
                                                               bool enableEmscriptenMouseEvents);
-
-    virtual ~WebAssemblyCairoViewport()
-    {
-      ClearCompositor();
-    }
   };
 }

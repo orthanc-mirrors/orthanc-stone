@@ -23,13 +23,11 @@
 
 #if defined(ORTHANC_BUILDING_STONE_LIBRARY) && ORTHANC_BUILDING_STONE_LIBRARY == 1
 #  include "WebAssemblyCairoViewport.h"
-#  include "../../Scene2D/CairoCompositor.h"
 #  include "../../Scene2DViewport/ViewportController.h"
 #else
 // This is the case when using the WebAssembly side module, and this
 // source file must be compiled within the WebAssembly main module
 #  include <Viewport/WebAssemblyCairoViewport.h>
-#  include <Scene2D/CairoCompositor.h>
 #  include <Scene2DViewport/ViewportController.h>
 #endif
 
@@ -38,14 +36,13 @@
 
 namespace OrthancStone
 {
-  void WebAssemblyCairoViewport::Paint(ICompositor& compositor,
-                                       const Scene2D& scene)
+  void WebAssemblyCairoViewport::Paint(const Scene2D& scene)
   {
-    compositor.Refresh(scene);
+    compositor_.Refresh(scene);
 
     // Create a temporary memory buffer for the canvas in JavaScript
     Orthanc::ImageAccessor cairo;
-    dynamic_cast<CairoCompositor&>(compositor).GetCanvas().GetReadOnlyAccessor(cairo);
+    compositor_.GetCanvas().GetReadOnlyAccessor(cairo);
 
     const unsigned int width = cairo.GetWidth();
     const unsigned int height = cairo.GetHeight();
@@ -101,9 +98,9 @@ namespace OrthancStone
   WebAssemblyCairoViewport::WebAssemblyCairoViewport(const std::string& canvasId,
                                                      bool focusable,
                                                      bool enableEmscriptenMouseEvents) :
-    WebAssemblyViewport(canvasId, focusable, enableEmscriptenMouseEvents)
+    WebAssemblyViewport(canvasId, focusable, enableEmscriptenMouseEvents),
+    compositor_(0, 0)
   {
-    AcquireCompositor(new CairoCompositor(0, 0));
   }
   
 

@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include "../../Scene2D/OpenGLCompositor.h"
 #include "WebAssemblyOpenGLContext.h"
 #include "WebAssemblyViewport.h"
 
@@ -32,21 +33,24 @@ namespace OrthancStone
   {
   private:
     OpenGL::WebAssemblyOpenGLContext  context_;
+    std::unique_ptr<OpenGLCompositor> compositor_;
     
     WebGLViewport(const std::string& canvasId,
                   bool focusable,
                   bool enableEmscriptenMouseEvents);
 
   protected:
-    virtual void Paint(ICompositor& compositor,
-                       const Scene2D& scene) ORTHANC_OVERRIDE;
+    virtual ICompositor& GetCompositor() ORTHANC_OVERRIDE
+    {
+      return *compositor_;
+    }
+
+    virtual void Paint(const Scene2D& scene) ORTHANC_OVERRIDE;
     
   public:
     static boost::shared_ptr<WebGLViewport> Create(const std::string& canvasId,
                                                    bool focusable,
                                                    bool enableEmscriptenMouseEvents);
-
-    virtual ~WebGLViewport();
 
     bool IsContextLost()
     {

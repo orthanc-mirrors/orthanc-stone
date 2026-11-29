@@ -88,19 +88,12 @@ namespace OrthancStone
 
     virtual bool HasCompositor() const ORTHANC_OVERRIDE
     {
-      return that_.compositor_.get() != NULL;
+      return true;
     }
 
     virtual ICompositor& GetCompositor() ORTHANC_OVERRIDE
     {
-      if (that_.compositor_.get() == NULL)
-      {
-        throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
-      }
-      else
-      {
-        return *that_.compositor_;
-      }
+      return that_.GetCompositor();
     }
 
     virtual void Invalidate() ORTHANC_OVERRIDE
@@ -114,6 +107,7 @@ namespace OrthancStone
     }
   };
 
+
   EM_BOOL WebAssemblyViewport::OnRequestAnimationFrame(double time, void *userData)
   {
     LOG(TRACE) << __func__;
@@ -123,16 +117,14 @@ namespace OrthancStone
     
     if (that != NULL)
     {
-      if (that->compositor_.get() != NULL &&
-          that->controller_)
+      if (that->controller_)
       {
-        that->Paint(*that->compositor_, that->controller_->GetScene());
+        that->Paint(that->controller_->GetScene());
       }
 
-      if (that->compositor_.get() != NULL &&
-          that->controller2_)
+      if (that->controller2_)
       {
-        that->Paint(*that->compositor_, that->controller2_->GetScene());
+        that->Paint(that->controller2_->GetScene());
       }
     }
     else
@@ -150,11 +142,8 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->compositor_.get() != NULL)
-    {
-      that->RefreshCanvasSize();
-      that->Invalidate();
-    }
+    that->RefreshCanvasSize();
+    that->Invalidate();
       
     LOG(TRACE) << "Exiting: " << __func__;
     return true;
@@ -176,21 +165,16 @@ namespace OrthancStone
         );
     }
 
-    if (that->compositor_.get() != NULL)
+    ICompositor& compositor = that->GetCompositor();
+
+    PointerEvent pointer;
+    ConvertMouseEvent(pointer, *mouseEvent, compositor);
+
+    that->controller_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+
+    if (that->controller2_)
     {
-      PointerEvent pointer;
-      ConvertMouseEvent(pointer, *mouseEvent, *that->compositor_);
-
-      that->controller_->HandleMousePress(pointer,
-                                          that->compositor_->GetCanvasWidth(),
-                                          that->compositor_->GetCanvasHeight());        
-
-      if (that->controller2_)
-      {
-        that->controller2_->HandleMousePress(pointer,
-                                             that->compositor_->GetCanvasWidth(),
-                                             that->compositor_->GetCanvasHeight());
-      }
+      that->controller2_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -202,17 +186,14 @@ namespace OrthancStone
   {
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->compositor_.get() != NULL)
+    PointerEvent pointer;
+    ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
+
+    that->controller_->HandleMouseMove(pointer);
+
+    if (that->controller2_)
     {
-      PointerEvent pointer;
-      ConvertMouseEvent(pointer, *mouseEvent, *that->compositor_);
-
-      that->controller_->HandleMouseMove(pointer);
-
-      if (that->controller2_)
-      {
-        that->controller2_->HandleMouseMove(pointer);
-      }
+      that->controller2_->HandleMouseMove(pointer);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -224,16 +205,13 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->compositor_.get() != NULL)
-    {
-      PointerEvent pointer;
-      ConvertMouseEvent(pointer, *mouseEvent, *that->compositor_);
-      that->controller_->HandleMouseRelease(pointer);
+    PointerEvent pointer;
+    ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
+    that->controller_->HandleMouseRelease(pointer);
 
-      if (that->controller2_)
-      {
-        that->controller2_->HandleMouseRelease(pointer);
-      }
+    if (that->controller2_)
+    {
+      that->controller2_->HandleMouseRelease(pointer);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -340,31 +318,18 @@ namespace OrthancStone
 
   void WebAssemblyViewport::FitForPrint()
   {
-    if (compositor_.get() != NULL &&
-        controller_ /* should always be true */)
+    if (controller_ /* should always be true */)
     {
       RefreshCanvasSize();
-      compositor_->FitContent(controller_->GetScene());
+      GetCompositor().FitContent(controller_->GetScene());
 
       if (controller2_)
       {
-        compositor_->FitContent(controller2_->GetScene());
+        GetCompositor().FitContent(controller2_->GetScene());
       }
 
       void* cookie = CreateObjectCookie();
       OnRequestAnimationFrame(0, cookie);  // Mandatory to work with Firefox
-    }
-  }
-
-  void WebAssemblyViewport::AcquireCompositor(ICompositor* compositor /* takes ownership */)
-  {
-    if (compositor == NULL)
-    {
-      throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
-    }
-    else
-    {
-      compositor_.reset(compositor);
     }
   }
 
@@ -394,51 +359,44 @@ namespace OrthancStone
   {
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->compositor_.get() != NULL)
+    const ICompositor& compositor = that->GetCompositor();
+
+    PointerEvent event;
+    for (int i = 0; i < touchEvent->numTouches; i++)
     {
-      const ICompositor& compositor = *that->compositor_;
+      event.AddPosition(compositor.GetPixelCenterCoordinates(touchEvent->touches[i].targetX, touchEvent->touches[i].targetY));
+    }
 
-      PointerEvent event;
-      for (int i = 0; i < touchEvent->numTouches; i++)
-      {
-        event.AddPosition(compositor.GetPixelCenterCoordinates(touchEvent->touches[i].targetX, touchEvent->touches[i].targetY));
-      }
+    switch (eventType)
+    {
+      case EMSCRIPTEN_EVENT_TOUCHSTART:
+        that->controller_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
 
-      switch (eventType)
-      {
-        case EMSCRIPTEN_EVENT_TOUCHSTART:
-          that->controller_->HandleMousePress(event,
-                                              that->compositor_->GetCanvasWidth(),
-                                              that->compositor_->GetCanvasHeight());
+        if (that->controller2_)
+        {
+          that->controller2_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+        }
+        break;
 
-          if (that->controller2_)
-          {
-            that->controller2_->HandleMousePress(event,
-                                                 that->compositor_->GetCanvasWidth(),
-                                                 that->compositor_->GetCanvasHeight());
-          }
-          break;
+      case EMSCRIPTEN_EVENT_TOUCHMOVE:
+        that->controller_->HandleMouseMove(event);
+        if (that->controller2_)
+        {
+          that->controller2_->HandleMouseMove(event);
+        }
+        break;
 
-        case EMSCRIPTEN_EVENT_TOUCHMOVE:
-          that->controller_->HandleMouseMove(event);
-          if (that->controller2_)
-          {
-            that->controller2_->HandleMouseMove(event);
-          }
-          break;
+      case EMSCRIPTEN_EVENT_TOUCHEND:
+      case EMSCRIPTEN_EVENT_TOUCHCANCEL:
+        that->controller_->HandleMouseRelease(event);
+        if (that->controller2_)
+        {
+          that->controller2_->HandleMouseRelease(event);
+        }
+        break;
 
-        case EMSCRIPTEN_EVENT_TOUCHEND:
-        case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-          that->controller_->HandleMouseRelease(event);
-          if (that->controller2_)
-          {
-            that->controller2_->HandleMouseRelease(event);
-          }
-          break;
-
-        default:
-          break;
-      }
+      default:
+        break;
     }
 
     return true;
@@ -564,10 +522,7 @@ namespace OrthancStone
 
     emscripten_set_canvas_element_size(GetCanvasCssSelector().c_str(), canvasWidth, canvasHeight);
 
-    if (compositor_.get() != NULL)
-    {
-      compositor_->SetCanvasSize(canvasWidth, canvasHeight);
-    }
+    GetCompositor().SetCanvasSize(canvasWidth, canvasHeight);
   }
 
 

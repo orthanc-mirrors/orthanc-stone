@@ -407,8 +407,7 @@ namespace OrthancStone
     boost::shared_ptr<IViewport> viewport = shared_from_this();
     controller_.reset(new ViewportController(viewport));
 
-    LOG(INFO) << "Initializing Stone viewport on HTML canvas: " 
-              << canvasId_;
+    LOG(INFO) << "Initializing Stone viewport on HTML canvas: " << canvasId_;
 
     if (canvasId_.empty() ||
         canvasId_[0] == '#')
@@ -416,6 +415,8 @@ namespace OrthancStone
       throw Orthanc::OrthancException(Orthanc::ErrorCode_ParameterOutOfRange,
                                       "The canvas identifier must not start with '#'");
     }
+
+    RefreshCanvasSize();  // This method cannot be called in the constructor, as "GetCompositor()" is virtual
 
     // Disable right-click on the canvas (i.e. context menu)
     EM_ASM({
@@ -451,15 +452,21 @@ namespace OrthancStone
       emscripten_set_wheel_callback(canvasCssSelector_.c_str(), this, EM_TRUE, OnWheel);
     }
 
-    emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, OnKeyDown);
-
-    RefreshCanvasSize();
+    if (focusable_)
+    {
+      emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, OnKeyDown);
+    }
   }
 
   WebAssemblyViewport::~WebAssemblyViewport()
   {
     LOG(TRACE) << "WebAssemblyViewport::~WebAssemblyViewport()\n";
-    
+
+    /**
+     * IMPORTANT: The call below will presumably unregister all the
+     * "resize" callback for all the "WebAssemblyViewport" that are
+     * still existing.
+     **/
     emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, false, NULL);
 
     if (enableEmscriptenMouseEvents_)
@@ -476,7 +483,10 @@ namespace OrthancStone
       emscripten_set_wheel_callback(canvasCssSelector_.c_str(), this, EM_TRUE, NULL);
     }
 
-    emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, NULL);
+    if (focusable_)
+    {
+      emscripten_set_keydown_callback(canvasCssSelector_.c_str(), this, EM_FALSE, NULL);
+    }
   }
   
   IViewport::ILock* WebAssemblyViewport::Lock()

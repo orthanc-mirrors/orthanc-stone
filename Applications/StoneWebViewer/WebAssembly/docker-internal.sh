@@ -31,10 +31,12 @@ export EM_CACHE=/tmp/emscripten-cache
 # a writeable folder, because of "DownloadPackage.cmake" that writes
 # to the "ThirdPartyDownloads" folder next to the "CMakeLists.txt"
 cd /source
-hg clone /source /tmp/source-writeable
+mkdir -p /tmp/source-writeable 
+cp -r * /tmp/source-writeable
+# hg clone /source /tmp/source-writeable
 
-cd /tmp/source-writeable
-hg up -c ${STONE_BRANCH}
+# cd /tmp/source-writeable
+# hg up -c ${STONE_BRANCH}
 
 mkdir /tmp/build
 cd /tmp/build
@@ -47,4 +49,4 @@ cmake /tmp/source-writeable/Applications/StoneWebViewer/WebAssembly \
       -DLIBCLANG=/usr/lib/llvm-4.0/lib/libclang-4.0.so \
       -G Ninja
 
-ninja -j2 install
+ninja -j$(nproc) install

@@ -2135,15 +2135,18 @@ wv-notice {
 /* layout: main section */
 .wvLayout__main {
   position: absolute;
+  display: flex;
+  flex-direction: column;
   text-align: center;
   right: 0;
   left: 0; }
   .wvLayout__main .wvLayout__splitpane--toolbarAtTop {
     display: block;
-    height: calc(100% - 42px);
+    flex: 1 1 auto;
+    height: auto;
     width: 100%;
     position: relative;
-    top: 42px; }
+    top: 0; }
   .wvLayout__main .wvLayout__splitpane--toolbarAtRight {
     display: block;
     height: 100%;
@@ -2420,6 +2423,19 @@ wv-notice {
   text-align: right;
   white-space: nowrap;
   max-width: 100%; }
+
+.wvToolbar--top.wvToolbar--main {
+  position: relative;
+  flex: none;
+  height: auto;
+  min-height: 42px;
+  white-space: normal; }
+  .wvToolbar--top.wvToolbar--main .wvToolbar__logo {
+    float: left; }
+  .wvToolbar--top.wvToolbar--main:after {
+    content: "";
+    display: table;
+    clear: both; }
 
 .wvToolbar--right {
   right: 0;

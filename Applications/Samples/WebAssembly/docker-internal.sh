@@ -48,4 +48,4 @@ cmake /tmp/source-writeable/Applications/Samples/WebAssembly \
       -DSTATIC_BUILD=ON \
       -G Ninja
 
-ninja -j2 install
+ninja -j$(nproc) install

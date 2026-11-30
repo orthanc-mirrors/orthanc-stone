@@ -268,17 +268,25 @@ $asideRightPadding: 10px;
 .wvLayout__main {
     position: absolute;
 
+    // Display flex column, so the toolbar can take part in the flow and the
+    // splitpane sits right below it, whatever the toolbar height is (the
+    // toolbar may wrap onto several lines when the screen is not wide
+    // enough).
+    display: flex;
+    flex-direction: column;
+
     // Align content (such as toolbar)
     text-align: center;
 
     // Position splitpane considering the toolbar when toolbar is present.
     & .wvLayout__splitpane--toolbarAtTop {
         display: block;
-        height: calc(100% - #{$toolbarHeight});
+        flex: 1 1 auto;
+        height: auto;
         width: 100%;
 
         position: relative;
-        top: $toolbarHeight;
+        top: 0;
     }
     & .wvLayout__splitpane--toolbarAtRight {
         display: block;

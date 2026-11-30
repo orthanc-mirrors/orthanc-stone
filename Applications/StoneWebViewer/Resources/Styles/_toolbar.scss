@@ -20,6 +20,30 @@
     max-width: 100%;
 }
 
+// Main toolbar: takes part in the flex column flow of wvLayout__main, so it
+// can wrap onto several lines when the screen is not wide enough, and the
+// viewer area is pushed down accordingly.
+.wvToolbar--top.wvToolbar--main {
+    position: relative;
+    flex: none;
+    height: auto;
+    min-height: $toolbarHeight;
+    white-space: normal;
+
+    // Pin the logo to the left edge; the button items flow around it and stay
+    // right-aligned, wrapping onto extra lines when needed.
+    & .wvToolbar__logo {
+        float: left;
+    }
+
+    // Clear the floated logo so the toolbar keeps it in its height.
+    &:after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+}
+
 .wvToolbar--right {
     right: 0;
     width: 42px; // != $toolbarHeight since we're in the reverse order.

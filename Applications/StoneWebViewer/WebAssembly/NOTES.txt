@@ -47,7 +47,7 @@ cmake /source/Applications/StoneWebViewer/WebAssembly \
       -DLIBCLANG=/usr/lib/llvm-4.0/lib/libclang-4.0.so \
       -G Ninja
 
-ninja -j12 install
+ninja -j$(nproc) install
 
 # each time you modify code, run the ninja command again
 

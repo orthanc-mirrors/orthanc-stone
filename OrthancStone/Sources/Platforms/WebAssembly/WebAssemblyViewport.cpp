@@ -23,14 +23,12 @@
 
 #if defined(ORTHANC_BUILDING_STONE_LIBRARY) && ORTHANC_BUILDING_STONE_LIBRARY == 1
 #  include "WebAssemblyViewport.h"
-#  include "../../Scene2DViewport/ViewportController.h"
 #  include "../../Toolbox/GenericToolbox.h"
 #else
 // This is the case when using the WebAssembly side module, and this
 // source file must be compiled within the WebAssembly main module
 #  include <Viewport/WebAssemblyViewport.h>
 #  include <Toolbox/GenericToolbox.h>
-#  include <Scene2DViewport/ViewportController.h>
 #endif
 
 
@@ -109,12 +107,6 @@ namespace OrthancStone
   {
     try
     {
-      if (controller_)
-      {
-        GetCompositor().Refresh(controller_->GetScene());
-        SwapRenderingBuffer();
-      }
-
       if (controller2_)
       {
         controller2_->Paint(GetCompositor());
@@ -194,15 +186,13 @@ namespace OrthancStone
         );
     }
 
-    ICompositor& compositor = that->GetCompositor();
-
-    PointerEvent pointer;
-    ConvertMouseEvent(pointer, *mouseEvent, compositor);
-
-    that->controller_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
-
     if (that->controller2_)
     {
+      ICompositor& compositor = that->GetCompositor();
+
+      PointerEvent pointer;
+      ConvertMouseEvent(pointer, *mouseEvent, compositor);
+
       that->controller2_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
     }
 
@@ -215,13 +205,11 @@ namespace OrthancStone
   {
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    PointerEvent pointer;
-    ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
-
-    that->controller_->HandleMouseMove(pointer);
-
     if (that->controller2_)
     {
+      PointerEvent pointer;
+      ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
+
       that->controller2_->HandleMouseMove(pointer);
     }
 
@@ -234,12 +222,11 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    PointerEvent pointer;
-    ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
-    that->controller_->HandleMouseRelease(pointer);
-
     if (that->controller2_)
     {
+      PointerEvent pointer;
+      ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
+
       that->controller2_->HandleMouseRelease(pointer);
     }
 
@@ -308,16 +295,10 @@ namespace OrthancStone
 
   void WebAssemblyViewport::FitForPrint()
   {
-    if (controller_ /* should always be true */)
+    if (controller2_)
     {
       RefreshCanvasSize();
-      GetCompositor().FitContent(controller_->GetScene());
-
-      if (controller2_)
-      {
-        controller2_->FitContent(GetCompositor());
-      }
-
+      controller2_->FitContent(GetCompositor());
       PaintInternal();  // Mandatory to work with Firefox
     }
   }
@@ -362,8 +343,6 @@ namespace OrthancStone
     switch (eventType)
     {
       case EMSCRIPTEN_EVENT_TOUCHSTART:
-        that->controller_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
-
         if (that->controller2_)
         {
           that->controller2_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
@@ -371,7 +350,6 @@ namespace OrthancStone
         break;
 
       case EMSCRIPTEN_EVENT_TOUCHMOVE:
-        that->controller_->HandleMouseMove(event);
         if (that->controller2_)
         {
           that->controller2_->HandleMouseMove(event);
@@ -380,7 +358,6 @@ namespace OrthancStone
 
       case EMSCRIPTEN_EVENT_TOUCHEND:
       case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-        that->controller_->HandleMouseRelease(event);
         if (that->controller2_)
         {
           that->controller2_->HandleMouseRelease(event);
@@ -397,7 +374,6 @@ namespace OrthancStone
   void WebAssemblyViewport::PostConstructor()
   {
     boost::shared_ptr<IViewport> viewport = shared_from_this();
-    controller_.reset(new ViewportController(viewport));
 
     LOG(INFO) << "Initializing Stone viewport on HTML canvas: " << canvasId_;
 

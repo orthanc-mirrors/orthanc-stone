@@ -34,11 +34,10 @@
 #endif
 
 #include "../../Viewport/IViewport.h"
-#include "../../Scene2DViewport/ViewportController.h"
+#include "../../Scene2D/PointerEvent.h"
 
 #include <Compatibility.h>
 
-#include <emscripten.h>
 #include <emscripten/html5.h>
 
 #include <memory>
@@ -83,7 +82,6 @@ namespace OrthancStone
     std::string                           canvasId_;
     std::string                           canvasCssSelector_;
     std::unique_ptr<IController>          controller2_;
-    boost::shared_ptr<ViewportController> controller_;   // TODO Refactoring - Remove this
     bool                                  focusable_;
     bool                                  enableEmscriptenMouseEvents_;
     bool                                  hasPendingRequestAnimationFrame_;
@@ -148,10 +146,5 @@ namespace OrthancStone
     void FitForPrint();
 
     void AcquireController(IController* controller /* takes ownership */);
-
-    const boost::shared_ptr<ViewportController>& GetController() const
-    {
-      return controller_;
-    }
   };
 }

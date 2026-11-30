@@ -2665,11 +2665,67 @@ private:
       return isFullQuality_;
     }
   };
-  
+
+
+  class Controller : public OrthancStone::WebAssemblyViewport::IController
+  {
+  private:
+    boost::shared_ptr<OrthancStone::ViewportController>  controller_;
+
+  public:
+    Controller(const boost::shared_ptr<OrthancStone::ViewportController>& controller) :
+      controller_(controller)
+    {
+      if (!controller)
+      {
+        throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
+      }
+    }
+
+    virtual void Paint(OrthancStone::ICompositor& compositor) ORTHANC_OVERRIDE
+    {
+      compositor.Refresh(controller_->GetScene());
+    }
+
+    virtual void FitContent(OrthancStone::ICompositor& compositor) ORTHANC_OVERRIDE
+    {
+      compositor.FitContent(controller_->GetScene());
+    }
+
+    virtual void HandleMousePress(const OrthancStone::PointerEvent& event,
+                                  unsigned int canvasWidth,
+                                  unsigned int canvasHeight) ORTHANC_OVERRIDE
+    {
+      controller_->HandleMousePress(event, canvasWidth, canvasHeight);
+    }
+
+    virtual void HandleMouseMove(const OrthancStone::PointerEvent& event) ORTHANC_OVERRIDE
+    {
+      controller_->HandleMouseMove(event);
+    }
+
+    virtual void HandleMouseRelease(const OrthancStone::PointerEvent& event) ORTHANC_OVERRIDE
+    {
+      controller_->HandleMouseRelease(event);
+    }
+
+    virtual void HandleMouseWheel(OrthancStone::MouseWheelDirection direction,
+                                  bool fast) ORTHANC_OVERRIDE
+    {
+      // TODO Refactoring
+    }
+
+    virtual void HandleKeyDown(char key) ORTHANC_OVERRIDE
+    {
+      // Nothing to do here, the canvas is not focusable
+    }
+  };
+
 
   std::unique_ptr<IObserver>                   observer_;
   OrthancStone::StoneApplication::Context&               context_;
   boost::shared_ptr<OrthancStone::WebAssemblyViewport>   viewport_;
+  boost::shared_ptr<OrthancStone::ViewportController>    controller_;
   boost::shared_ptr<OrthancStone::DicomResourcesLoader> loader_;
   OrthancStone::DicomSource                    source_;
   boost::shared_ptr<FramesCache>               framesCache_;
@@ -2775,7 +2831,7 @@ private:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().DeleteLayer(LAYER_TEXTURE);
+      controller_->GetScene().DeleteLayer(LAYER_TEXTURE);
       //lock->GetCompositor().Refresh(viewport_->GetController()->GetScene());
       lock->Invalidate();
     }
@@ -2982,7 +3038,7 @@ private:
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
 
-      OrthancStone::Scene2D& scene = viewport_->GetController()->GetScene();
+      OrthancStone::Scene2D& scene = controller_->GetScene();
 
       bool hasPreviousSize = false;
       unsigned int previousWidth, previousHeight;
@@ -3213,13 +3269,13 @@ private:
   {
     std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
 
-    if (viewport_->GetController()->GetScene().HasLayer(LAYER_TEXTURE))
+    if (controller_->GetScene().HasLayer(LAYER_TEXTURE))
     {
-      if (viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE).GetType() ==
+      if (controller_->GetScene().GetLayer(LAYER_TEXTURE).GetType() ==
           OrthancStone::ISceneLayer::Type_FloatTexture)
       {
         dynamic_cast<OrthancStone::FloatTextureSceneLayer&>(
-          viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE)).
+          controller_->GetScene().GetLayer(LAYER_TEXTURE)).
           SetCustomWindowing(windowingTracker_.GetWindowing().GetCenter(), windowingTracker_.GetWindowing().GetWidth());
       }
         
@@ -3268,7 +3324,10 @@ private:
       lock->GetCompositor().SetFont(0, ttf, 16 /* font size */, Orthanc::Encoding_Latin1);
       font_.LoadFont(ttf, 16 /* font size */);
     }
-    
+
+    controller_.reset(new OrthancStone::ViewportController(viewport_));
+    viewport_->AcquireController(new Controller(controller_));
+
     emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, true, OnWheel);
 
     stoneAnnotations_.reset(new OrthancStone::AnnotationsSceneLayer(LAYER_ANNOTATIONS_STONE));
@@ -3344,7 +3403,7 @@ private:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      stoneAnnotations_->Render(viewport_->GetController()->GetScene());
+      stoneAnnotations_->Render(controller_->GetScene());
       lock->Invalidate();
     }
 
@@ -3463,7 +3522,7 @@ public:
 
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport->viewport_->Lock());
-      viewport->OldRegister<OrthancStone::ViewportController::SceneTransformChanged>(*viewport->viewport_->GetController(), &ViewerViewport::Handle);
+      viewport->OldRegister<OrthancStone::ViewportController::SceneTransformChanged>(*viewport->controller_, &ViewerViewport::Handle);
     }
 
     return viewport;    
@@ -3571,11 +3630,11 @@ public:
 
     if (fitContent)
     {
-      lock->GetCompositor().FitContent(viewport_->GetController()->GetScene());
+      lock->GetCompositor().FitContent(controller_->GetScene());
     }
 
     stoneAnnotations_->ClearHover();
-    stoneAnnotations_->Render(viewport_->GetController()->GetScene());
+    stoneAnnotations_->Render(controller_->GetScene());
     
     lock->Invalidate();
   }
@@ -3764,11 +3823,11 @@ public:
 
       if (layer->GetChainsCount() == 0)
       {
-        viewport_->GetController()->GetScene().DeleteLayer(LAYER_REFERENCE_LINES);
+        controller_->GetScene().DeleteLayer(LAYER_REFERENCE_LINES);
       }
       else
       {
-        viewport_->GetController()->GetScene().SetLayer(LAYER_REFERENCE_LINES, layer.release());
+        controller_->GetScene().SetLayer(LAYER_REFERENCE_LINES, layer.release());
       }
       
       //lock->GetCompositor().Refresh(viewport_->GetController()->GetScene());
@@ -3781,7 +3840,7 @@ public:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().DeleteLayer(LAYER_REFERENCE_LINES);
+      controller_->GetScene().DeleteLayer(LAYER_REFERENCE_LINES);
       lock->Invalidate();
     }
   }
@@ -3794,8 +3853,8 @@ public:
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
 
-      if (!viewport_->GetController()->GetScene().HasLayer(LAYER_TEXTURE) ||
-          viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE).GetType() !=
+      if (!controller_->GetScene().HasLayer(LAYER_TEXTURE) ||
+          controller_->GetScene().GetLayer(LAYER_TEXTURE).GetType() !=
           OrthancStone::ISceneLayer::Type_FloatTexture)
       {
         return;
@@ -3803,7 +3862,7 @@ public:
 
       const Orthanc::ImageAccessor& texture =
         dynamic_cast<OrthancStone::FloatTextureSceneLayer&>(
-          viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE)).GetTexture();
+          controller_->GetScene().GetLayer(LAYER_TEXTURE)).GetTexture();
       if (texture.GetFormat() != Orthanc::PixelFormat_Float32)
       {
         throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
@@ -3821,7 +3880,7 @@ public:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().FlipViewportX(
+      controller_->GetScene().FlipViewportX(
         lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
     }    
@@ -3831,7 +3890,7 @@ public:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().FlipViewportY(
+      controller_->GetScene().FlipViewportY(
         lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
     }
@@ -3841,7 +3900,7 @@ public:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().RotateViewport(
+      controller_->GetScene().RotateViewport(
         -PI / 2.0, lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
     }    
@@ -3851,7 +3910,7 @@ public:
   {
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      viewport_->GetController()->GetScene().RotateViewport(
+      controller_->GetScene().RotateViewport(
         PI / 2.0, lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
     }
@@ -3864,13 +3923,13 @@ public:
     {
       std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
 
-      if (viewport_->GetController()->GetScene().HasLayer(LAYER_TEXTURE) &&
-          viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE).GetType() ==
+      if (controller_->GetScene().HasLayer(LAYER_TEXTURE) &&
+          controller_->GetScene().GetLayer(LAYER_TEXTURE).GetType() ==
           OrthancStone::ISceneLayer::Type_FloatTexture)
       {
         OrthancStone::FloatTextureSceneLayer& layer = 
           dynamic_cast<OrthancStone::FloatTextureSceneLayer&>(
-            viewport_->GetController()->GetScene().GetLayer(LAYER_TEXTURE));
+            controller_->GetScene().GetLayer(LAYER_TEXTURE));
 
         // NB: Using "IsInverted()" instead of "inverted_" is for
         // compatibility with MONOCHROME1 images
@@ -4066,7 +4125,7 @@ public:
                              WebViewerAction rightAction)
   {
     assert(viewport_ != NULL);
-    viewport_->GetController()->AcquireInteractor(new Interactor(*this, leftAction, middleAction, rightAction));
+    controller_->AcquireInteractor(new Interactor(*this, leftAction, middleAction, rightAction));
   }
 
   void FitForPrint()
@@ -4177,7 +4236,7 @@ public:
 
         {
           std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-          stoneAnnotations_->Render(viewport_->GetController()->GetScene());
+          stoneAnnotations_->Render(controller_->GetScene());
           lock->Invalidate();
         }
       }

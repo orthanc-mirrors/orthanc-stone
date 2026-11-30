@@ -84,52 +84,72 @@ namespace OrthancStone
   class SingleViewportWebAssemblyApplication : public StoneApplication
   {
   private:
+    class Controller : public WebAssemblyViewport::IController
+    {
+    private:
+      boost::shared_ptr<StoneApplication::Context>  context_;
+      boost::shared_ptr<IApplicationCore>           core_;
+      boost::shared_ptr<ViewportController>         controller_;
+
+    public:
+      Controller(const boost::shared_ptr<StoneApplication::Context>& context,
+                 const boost::shared_ptr<IApplicationCore>& core,
+                 const boost::shared_ptr<ViewportController>& controller) :
+        context_(context),
+        core_(core),
+        controller_(controller)
+      {
+        if (!context ||
+            !core ||
+            !controller)
+        {
+          throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
+        }
+      }
+
+      virtual void Paint(ICompositor& compositor) ORTHANC_OVERRIDE
+      {
+        compositor.Refresh(controller_->GetScene());
+      }
+
+      virtual void FitContent(ICompositor& compositor) ORTHANC_OVERRIDE
+      {
+        compositor.FitContent(controller_->GetScene());
+      }
+
+      virtual void HandleMousePress(const PointerEvent& event,
+                                    unsigned int canvasWidth,
+                                    unsigned int canvasHeight) ORTHANC_OVERRIDE
+      {
+        controller_->HandleMousePress(event, canvasWidth, canvasHeight);
+      }
+
+      virtual void HandleMouseMove(const PointerEvent& event) ORTHANC_OVERRIDE
+      {
+        controller_->HandleMouseMove(event);
+      }
+
+      virtual void HandleMouseRelease(const PointerEvent& event) ORTHANC_OVERRIDE
+      {
+        controller_->HandleMouseRelease(event);
+      }
+
+      virtual void HandleMouseWheel(MouseWheelDirection direction,
+                                    bool fast) ORTHANC_OVERRIDE
+      {
+        std::unique_ptr<IEnvironment::ILock> environmentLock(context_->GetEnvironment().AcquireLock());
+        core_->HandleMouseWheel(*environmentLock, *controller_, direction, fast);
+      }
+
+      virtual void HandleKeyDown(char key) ORTHANC_OVERRIDE
+      {
+        std::unique_ptr<IEnvironment::ILock> environmentLock(context_->GetEnvironment().AcquireLock());
+        core_->HandleKeyDown(*environmentLock, *controller_, key);
+      }
+    };
+
     boost::shared_ptr<IApplicationCore>     core_;
     boost::shared_ptr<WebAssemblyViewport>  viewport_;
-
-    static EM_BOOL OnKeyDown(int eventType,
-                             const EmscriptenKeyboardEvent *e,
-                             void *userData)
-    {
-      SingleViewportWebAssemblyApplication& that = *reinterpret_cast<SingleViewportWebAssemblyApplication*>(userData);
-
-      if (e != NULL &&
-          e->key[0] != '\0' &&
-          e->key[1] == '\0' &&
-          e->key[0] >= 32 &&
-          e->key[1] <= 126)
-      {
-        const char key = static_cast<char>(e->key[0]);
-
-        std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleKeyDown(*environmentLock, *that.viewport_->GetController(), key);
-      }
-
-      return EM_FALSE; // Don't prevent the browser's default behavior
-    }
-
-    static EM_BOOL OnWheel(int eventType,
-                           const EmscriptenWheelEvent *wheelEvent,
-                           void *userData)
-    {
-      SingleViewportWebAssemblyApplication& that = *reinterpret_cast<SingleViewportWebAssemblyApplication*>(userData);
-
-      const bool fast = wheelEvent->mouse.ctrlKey;
-
-      // Note that MouseWheelDirection is reversed wrt. WebAssembly
-      if (wheelEvent->deltaY < 0)
-      {
-        std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleMouseWheel(*environmentLock, *that.viewport_->GetController(), MouseWheelDirection_Up, fast);
-      }
-      else if (wheelEvent->deltaY > 0)
-      {
-        std::unique_ptr<IEnvironment::ILock> environmentLock(that.GetContext()->GetEnvironment().AcquireLock());
-        that.core_->HandleMouseWheel(*environmentLock, *that.viewport_->GetController(), MouseWheelDirection_Down, fast);
-      }
-
-      return EM_TRUE;
-    }
 
   public:
     SingleViewportWebAssemblyApplication(const Configuration& configuration,
@@ -171,12 +191,12 @@ namespace OrthancStone
           viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
         }
 
-        std::vector< boost::shared_ptr<ViewportController> > controllers;
-        controllers.push_back(viewport_->GetController());
-        core_->CreateComponents(GetContext(), controllers);
+        boost::shared_ptr<ViewportController> controller(new ViewportController(viewport_));
+        viewport_->AcquireController(new Controller(GetContext(), core_, controller));
 
-        emscripten_set_keydown_callback(viewport_->GetCanvasCssSelector().c_str(), this, EM_FALSE, OnKeyDown);
-        emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, EM_TRUE, OnWheel);
+        std::vector< boost::shared_ptr<ViewportController> > controllers;
+        controllers.push_back(controller);
+        core_->CreateComponents(GetContext(), controllers);
       }
     }
 

@@ -24,7 +24,7 @@
 #include "WebGLViewport.h"
 
 #include "../../StoneException.h"
-#include "../../Scene2DViewport/ViewportController.h"
+
 
 namespace OrthancStone
 {

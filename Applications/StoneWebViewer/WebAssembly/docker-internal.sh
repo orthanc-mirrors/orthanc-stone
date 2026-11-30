@@ -31,12 +31,10 @@ export EM_CACHE=/tmp/emscripten-cache
 # a writeable folder, because of "DownloadPackage.cmake" that writes
 # to the "ThirdPartyDownloads" folder next to the "CMakeLists.txt"
 cd /source
-mkdir -p /tmp/source-writeable 
-cp -r * /tmp/source-writeable
-# hg clone /source /tmp/source-writeable
+hg clone /source /tmp/source-writeable
 
-# cd /tmp/source-writeable
-# hg up -c ${STONE_BRANCH}
+cd /tmp/source-writeable
+hg up -c ${STONE_BRANCH}
 
 mkdir /tmp/build
 cd /tmp/build

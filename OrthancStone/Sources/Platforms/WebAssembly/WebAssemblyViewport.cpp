@@ -107,9 +107,9 @@ namespace OrthancStone
   {
     try
     {
-      if (controller2_)
+      if (controller_)
       {
-        controller2_->Paint(GetCompositor());
+        controller_->Paint(GetCompositor());
         SwapRenderingBuffer();
       }
     }
@@ -186,14 +186,14 @@ namespace OrthancStone
         );
     }
 
-    if (that->controller2_)
+    if (that->controller_)
     {
       ICompositor& compositor = that->GetCompositor();
 
       PointerEvent pointer;
       ConvertMouseEvent(pointer, *mouseEvent, compositor);
 
-      that->controller2_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+      that->controller_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -205,12 +205,12 @@ namespace OrthancStone
   {
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->controller2_)
+    if (that->controller_)
     {
       PointerEvent pointer;
       ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
 
-      that->controller2_->HandleMouseMove(pointer);
+      that->controller_->HandleMouseMove(pointer);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -222,12 +222,12 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->controller2_)
+    if (that->controller_)
     {
       PointerEvent pointer;
       ConvertMouseEvent(pointer, *mouseEvent, that->GetCompositor());
 
-      that->controller2_->HandleMouseRelease(pointer);
+      that->controller_->HandleMouseRelease(pointer);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -240,18 +240,18 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->controller2_)
+    if (that->controller_)
     {
       const bool fast = wheelEvent->mouse.ctrlKey;
 
       // Note that MouseWheelDirection is reversed wrt. SDL
       if (wheelEvent->deltaY < 0)
       {
-        that->controller2_->HandleMouseWheel(MouseWheelDirection_Up, fast);
+        that->controller_->HandleMouseWheel(MouseWheelDirection_Up, fast);
       }
       else if (wheelEvent->deltaY > 0)
       {
-        that->controller2_->HandleMouseWheel(MouseWheelDirection_Down, fast);
+        that->controller_->HandleMouseWheel(MouseWheelDirection_Down, fast);
       }
     }
 
@@ -265,7 +265,7 @@ namespace OrthancStone
     LOG(TRACE) << __func__;
     WebAssemblyViewport* that = reinterpret_cast<WebAssemblyViewport*>(userData);
 
-    if (that->controller2_ &&
+    if (that->controller_ &&
         keyEvent != NULL &&
         keyEvent->key[0] != '\0' &&
         keyEvent->key[1] == '\0' &&
@@ -273,7 +273,7 @@ namespace OrthancStone
         keyEvent->key[1] <= 126)
     {
       const char key = static_cast<char>(keyEvent->key[0]);
-      that->controller2_->HandleKeyDown(key);
+      that->controller_->HandleKeyDown(key);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -295,10 +295,10 @@ namespace OrthancStone
 
   void WebAssemblyViewport::FitForPrint()
   {
-    if (controller2_)
+    if (controller_)
     {
       RefreshCanvasSize();
-      controller2_->FitContent(GetCompositor());
+      controller_->FitContent(GetCompositor());
       PaintInternal();  // Mandatory to work with Firefox
     }
   }
@@ -343,24 +343,24 @@ namespace OrthancStone
     switch (eventType)
     {
       case EMSCRIPTEN_EVENT_TOUCHSTART:
-        if (that->controller2_)
+        if (that->controller_)
         {
-          that->controller2_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+          that->controller_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
         }
         break;
 
       case EMSCRIPTEN_EVENT_TOUCHMOVE:
-        if (that->controller2_)
+        if (that->controller_)
         {
-          that->controller2_->HandleMouseMove(event);
+          that->controller_->HandleMouseMove(event);
         }
         break;
 
       case EMSCRIPTEN_EVENT_TOUCHEND:
       case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-        if (that->controller2_)
+        if (that->controller_)
         {
-          that->controller2_->HandleMouseRelease(event);
+          that->controller_->HandleMouseRelease(event);
         }
         break;
 
@@ -523,13 +523,13 @@ namespace OrthancStone
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
     }
-    else if (controller2_.get() != NULL)
+    else if (controller_.get() != NULL)
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
     }
     else
     {
-      controller2_.reset(protection.release());
+      controller_.reset(protection.release());
     }
   }
 }

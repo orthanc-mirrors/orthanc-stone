@@ -81,7 +81,7 @@ namespace OrthancStone
     
     std::string                           canvasId_;
     std::string                           canvasCssSelector_;
-    std::unique_ptr<IController>          controller2_;
+    std::unique_ptr<IController>          controller_;
     bool                                  focusable_;
     bool                                  enableEmscriptenMouseEvents_;
     bool                                  hasPendingRequestAnimationFrame_;

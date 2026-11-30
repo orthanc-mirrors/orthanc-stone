@@ -300,13 +300,10 @@ namespace OrthancStone
     if (sharedViewport)
     {
       std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
-      if (lock->HasCompositor())
-      {
-        lock->GetCompositor().FitContent(*scene_);
-        lock->Invalidate();
+      lock->GetCompositor().FitContent(*scene_);
+      lock->Invalidate();
 
-        BroadcastMessage(SceneTransformChanged(*this));
-      }
+      BroadcastMessage(SceneTransformChanged(*this));
     }
   }
 
@@ -319,16 +316,14 @@ namespace OrthancStone
     if (sharedViewport)
     {
       std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
-      if (lock->HasCompositor())
-      {
-        width = lock->GetCompositor().GetCanvasWidth();
-        height = lock->GetCompositor().GetCanvasHeight();
-        return;
-      }
+      width = lock->GetCompositor().GetCanvasWidth();
+      height = lock->GetCompositor().GetCanvasHeight();
     }
-
-    width = 0;
-    height = 0;
+    else
+    {
+      width = 0;
+      height = 0;
+    }
   }
 
 

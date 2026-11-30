@@ -298,31 +298,28 @@ namespace OrthancStone
             if (view)
             {
               std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
-              if (lock->HasCompositor())
+              PointerEvent p;
+              OrthancStoneHelpers::GetPointerEvent(p, lock->GetCompositor(),
+                                                   sdlEvent, keyboardState, scancodeCount);
+
+              switch (sdlEvent.type)
               {
-                PointerEvent p;
-                OrthancStoneHelpers::GetPointerEvent(p, lock->GetCompositor(),
-                                                     sdlEvent, keyboardState, scancodeCount);
+                case SDL_MOUSEBUTTONDOWN:
+                  view->GetController()->HandleMousePress(p,
+                                                          lock->GetCompositor().GetCanvasWidth(),
+                                                          lock->GetCompositor().GetCanvasHeight());
+                  break;
 
-                switch (sdlEvent.type)
-                {
-                  case SDL_MOUSEBUTTONDOWN:
-                    view->GetController()->HandleMousePress(p,
-                                                            lock->GetCompositor().GetCanvasWidth(),
-                                                            lock->GetCompositor().GetCanvasHeight());
-                    break;
+                case SDL_MOUSEMOTION:
+                  view->GetController()->HandleMouseMove(p);
+                  break;
 
-                  case SDL_MOUSEMOTION:
-                    view->GetController()->HandleMouseMove(p);
-                    break;
+                case SDL_MOUSEBUTTONUP:
+                  view->GetController()->HandleMouseRelease(p);
+                  break;
 
-                  case SDL_MOUSEBUTTONUP:
-                    view->GetController()->HandleMouseRelease(p);
-                    break;
-
-                  default:
-                    throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
-                }
+                default:
+                  throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
               }
             }
           }

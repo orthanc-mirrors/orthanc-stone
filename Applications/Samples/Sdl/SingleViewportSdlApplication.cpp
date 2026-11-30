@@ -126,23 +126,14 @@ namespace OrthancStone
                  event.type == SDL_MOUSEMOTION ||
                  event.type == SDL_MOUSEBUTTONUP)
         {
-          bool hasPointer;
           PointerEvent p;
           unsigned int canvasWidth, canvasHeight;
 
-          {
-            std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+          std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+          canvasWidth = viewportLock->GetCompositor().GetCanvasWidth();
+          canvasHeight = viewportLock->GetCompositor().GetCanvasHeight();
+          OrthancStoneHelpers::GetPointerEvent(p, viewportLock->GetCompositor(), event, keyboardState, scancodeCount);
 
-            if (viewportLock->HasCompositor())
-            {
-              canvasWidth = viewportLock->GetCompositor().GetCanvasWidth();
-              canvasHeight = viewportLock->GetCompositor().GetCanvasHeight();
-              OrthancStoneHelpers::GetPointerEvent(p, viewportLock->GetCompositor(), event, keyboardState, scancodeCount);
-              hasPointer = true;
-            }
-          }
-
-          if (hasPointer)
           {
             // Lock to prevent oracle callbacks
             std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());

@@ -47,12 +47,10 @@ namespace OrthancStone
       {
       }
 
-      virtual bool HasCompositor() const = 0;
-
       /**
-      Do not store the result! Only access the compositor interface through
-      the lock.
-      */
+       * Do not store the reference to the ICompositor! Only access the
+       * compositor interface through the lock.
+       **/
       virtual ICompositor& GetCompositor() = 0;
 
       virtual void Invalidate() = 0;

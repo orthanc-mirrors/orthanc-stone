@@ -71,11 +71,6 @@ namespace OrthancStone
       {
       }
 
-      virtual bool HasCompositor() const ORTHANC_OVERRIDE
-      {
-        return true;
-      }
-
       virtual ICompositor& GetCompositor() ORTHANC_OVERRIDE;
       
       virtual void Invalidate() ORTHANC_OVERRIDE

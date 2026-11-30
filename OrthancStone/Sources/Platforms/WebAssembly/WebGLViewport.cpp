@@ -28,35 +28,18 @@
 
 namespace OrthancStone
 {
-  void WebGLViewport::Paint(const Scene2D& scene)
+  void WebGLViewport::SwapRenderingBuffer()
   {
-    try
-    {
-      compositor_->Refresh(scene);
-
-      /**
-       * No need to manually swap the buffer: "Rendered WebGL content
-       * is implicitly presented (displayed to the user) on the canvas
-       * when the event handler that renders with WebGL returns back
-       * to the browser event loop."
-       * https://emscripten.org/docs/api_reference/html5.h.html#webgl-context
-       *
-       * Could call "emscripten_webgl_commit_frame()" if
-       * "explicitSwapControl" option were set to "true".
-       **/
-    }
-    catch (const StoneException& e)
-    {
-      // Ignore problems about the loss of the WebGL context (edge case)
-      if (e.GetErrorCode() == ErrorCode_WebGLContextLost)
-      {
-        return;
-      }
-      else
-      {
-        throw;
-      }
-    }
+    /**
+     * No need to manually swap the buffer: "Rendered WebGL content
+     * is implicitly presented (displayed to the user) on the canvas
+     * when the event handler that renders with WebGL returns back
+     * to the browser event loop."
+     * https://emscripten.org/docs/api_reference/html5.h.html#webgl-context
+     *
+     * Could call "emscripten_webgl_commit_frame()" if
+     * "explicitSwapControl" option were set to "true".
+     **/
   }
     
 

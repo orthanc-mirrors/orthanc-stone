@@ -44,7 +44,7 @@ namespace OrthancStone
       return compositor_;
     }
 
-    virtual void Paint(const Scene2D& scene) ORTHANC_OVERRIDE;
+    virtual void SwapRenderingBuffer() ORTHANC_OVERRIDE;
     
   public:
     static boost::shared_ptr<WebAssemblyCairoViewport> Create(const std::string& canvasId,

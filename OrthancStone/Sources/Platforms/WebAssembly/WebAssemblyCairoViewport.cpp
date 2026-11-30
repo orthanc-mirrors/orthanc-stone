@@ -36,10 +36,8 @@
 
 namespace OrthancStone
 {
-  void WebAssemblyCairoViewport::Paint(const Scene2D& scene)
+  void WebAssemblyCairoViewport::SwapRenderingBuffer()
   {
-    compositor_.Refresh(scene);
-
     // Create a temporary memory buffer for the canvas in JavaScript
     Orthanc::ImageAccessor cairo;
     compositor_.GetCanvas().GetReadOnlyAccessor(cairo);

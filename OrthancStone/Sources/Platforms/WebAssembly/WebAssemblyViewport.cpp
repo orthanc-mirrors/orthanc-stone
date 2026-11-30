@@ -40,6 +40,8 @@
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/math/special_functions/round.hpp>
 
+#include "../../StoneException.h"
+
 namespace OrthancStone
 {
   static void ConvertMouseEvent(PointerEvent& target,
@@ -110,14 +112,31 @@ namespace OrthancStone
 
   void WebAssemblyViewport::PaintInternal()
   {
-    if (controller_)
+    try
     {
-      Paint(controller_->GetScene());
-    }
+      if (controller_)
+      {
+        GetCompositor().Refresh(controller_->GetScene());
+        SwapRenderingBuffer();
+      }
 
-    if (controller2_)
+      if (controller2_)
+      {
+        controller2_->Paint(GetCompositor());
+        SwapRenderingBuffer();
+      }
+    }
+    catch (const StoneException& e)
     {
-      Paint(controller2_->GetScene());
+      // Ignore problems about the loss of the WebGL context (edge case)
+      if (e.GetErrorCode() == ErrorCode_WebGLContextLost)
+      {
+        return;
+      }
+      else
+      {
+        throw;
+      }
     }
   }
 
@@ -301,7 +320,7 @@ namespace OrthancStone
 
       if (controller2_)
       {
-        GetCompositor().FitContent(controller2_->GetScene());
+        controller2_->FitContent(GetCompositor());
       }
 
       PaintInternal();  // Mandatory to work with Firefox

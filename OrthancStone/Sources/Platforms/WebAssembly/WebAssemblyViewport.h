@@ -59,7 +59,9 @@ namespace OrthancStone
       {
       }
 
-      virtual Scene2D& GetScene() const = 0;
+      virtual void Paint(ICompositor& compositor) = 0;
+
+      virtual void FitContent(ICompositor& compositor) = 0;
 
       virtual void HandleMousePress(const PointerEvent& event,
                                     unsigned int canvasWidth,
@@ -110,7 +112,7 @@ namespace OrthancStone
     
     virtual ICompositor& GetCompositor() = 0;
 
-    virtual void Paint(const Scene2D& scene) = 0;
+    virtual void SwapRenderingBuffer() = 0;
 
     /**
     The second argument is temporary and should be deleted once the migration 

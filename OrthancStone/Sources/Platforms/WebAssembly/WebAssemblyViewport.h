@@ -43,12 +43,10 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include <boost/enable_shared_from_this.hpp>
 
 namespace OrthancStone
 {
-  class WebAssemblyViewport : public IViewport,
-                              public boost::enable_shared_from_this<WebAssemblyViewport>
+  class WebAssemblyViewport : public IViewport
   {
   public:
     class IController : public boost::noncopyable

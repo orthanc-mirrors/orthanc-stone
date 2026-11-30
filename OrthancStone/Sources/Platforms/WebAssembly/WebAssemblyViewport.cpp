@@ -373,8 +373,6 @@ namespace OrthancStone
 
   void WebAssemblyViewport::PostConstructor()
   {
-    boost::shared_ptr<IViewport> viewport = shared_from_this();
-
     LOG(INFO) << "Initializing Stone viewport on HTML canvas: " << canvasId_;
 
     if (canvasId_.empty() ||

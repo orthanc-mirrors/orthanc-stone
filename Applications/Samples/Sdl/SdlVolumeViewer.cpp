@@ -172,8 +172,8 @@ int main(int argc, char* argv[])
 
     boost::shared_ptr<OrthancStone::IApplicationCore> core(new OrthancStone::VolumeViewerCore);
 
-    OrthancStone::SingleViewportSdlApplication app(
-      configuration, core, "Stone of Orthanc", 800, 600, true /* use OpenGL */);
+    OrthancStone::SingleViewportSdlApplication app(configuration, core);
+    app.OpenWindow("Stone of Orthanc", 800, 600, true /* use OpenGL */);
 
     app.SetCoreStartup(startup.release());
     app.Run();

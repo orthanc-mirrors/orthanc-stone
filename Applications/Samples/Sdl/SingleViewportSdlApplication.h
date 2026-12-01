@@ -42,23 +42,24 @@ namespace OrthancStone
     };
 
   private:
-    boost::shared_ptr<IApplicationCore>    core_;
-    boost::shared_ptr<ViewportController>  controller_;
-    std::unique_ptr<ICoreStartup>          startup_;
+    boost::shared_ptr<IApplicationCore>                   core_;
+    std::vector< boost::shared_ptr<ViewportController> >  controllers_;
+    std::unique_ptr<ICoreStartup>                         startup_;
 
   protected:
     void RunInternal(const boost::shared_ptr<Context>& context);
 
   public:
     SingleViewportSdlApplication(const Configuration& configuration,
-                                 const boost::shared_ptr<IApplicationCore>& core,
-                                 const std::string& title,
-                                 unsigned int width,
-                                 unsigned int height,
-                                 bool useOpenGL);
+                                 const boost::shared_ptr<IApplicationCore>& core);
 
-    bool Run();
+    void OpenWindow(const std::string& title,
+                    unsigned int width,
+                    unsigned int height,
+                    bool useOpenGL);
 
     void SetCoreStartup(ICoreStartup* startup /* takes ownership */);
+
+    bool Run();
   };
 }

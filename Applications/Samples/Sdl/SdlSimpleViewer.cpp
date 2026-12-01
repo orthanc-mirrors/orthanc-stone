@@ -330,8 +330,8 @@ int main(int argc, char* argv[])
 #else
     boost::shared_ptr<OrthancStone::SimpleViewerCore> core(new OrthancStone::Tutu);
 
-    OrthancStone::SingleViewportSdlApplication app(
-      configuration, core, "Stone of Orthanc", 800, 600, true /* use OpenGL */);
+    OrthancStone::SingleViewportSdlApplication app(configuration, core);
+    app.OpenWindow("Stone of Orthanc", 800, 600, true /* use OpenGL */);
 
     app.SetCoreStartup(new Startup(instanceId, frameIndex));
     app.Run();

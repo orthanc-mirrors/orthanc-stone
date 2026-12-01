@@ -42,11 +42,15 @@ namespace OrthancStone
   {
     assert(core_.get() != NULL);
 
+    if (controllers_.size() != 1)
     {
-      std::vector< boost::shared_ptr<ViewportController> > controllers;
-      controllers.push_back(controller_);
-      core_->CreateComponents(context, controllers);
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
     }
+
+    core_->CreateComponents(context, controllers_);
+
+    assert(controllers_[0]);
+    ViewportController& controller = *controllers_[0];
 
     if (startup_.get() != NULL)
     {
@@ -70,7 +74,7 @@ namespace OrthancStone
           stop = true;
           break;
         }
-        else if (GetSdlViewport(*controller_).IsRefreshEvent(event))
+        else if (GetSdlViewport(*controllers_[0]).IsRefreshEvent(event))
         {
           paint = true;
         }
@@ -80,7 +84,7 @@ namespace OrthancStone
                   event.window.event == SDL_WINDOWEVENT_SHOWN ||
                   event.window.event == SDL_WINDOWEVENT_EXPOSED))
         {
-          std::unique_ptr<IViewport::ILock> viewportLock(controller_->GetViewport().Lock());
+          std::unique_ptr<IViewport::ILock> viewportLock(controller.GetViewport().Lock());
           viewportLock->RefreshCanvasSize();
         }
         else if (event.type == SDL_TEXTINPUT)
@@ -92,7 +96,7 @@ namespace OrthancStone
           {
             if (s[0] == 'f')
             {
-              GetSdlViewport(*controller_).ToggleMaximize();
+              GetSdlViewport(controller).ToggleMaximize();
             }
             else if (s[0] == 'q')
             {
@@ -103,7 +107,7 @@ namespace OrthancStone
               // Lock to prevent oracle callbacks
               std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-              core_->HandleKeyDown(*environmentLock, *controller_, s[0]);
+              core_->HandleKeyDown(*environmentLock, controller, s[0]);
             }
           }
         }
@@ -121,11 +125,11 @@ namespace OrthancStone
           // Note that MouseWheelDirection is reversed wrt. WebAssembly
           if (event.wheel.y > 0)
           {
-            core_->HandleMouseWheel(*environmentLock, *controller_, MouseWheelDirection_Up, fast);
+            core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Up, fast);
           }
           else if (event.wheel.y < 0)
           {
-            core_->HandleMouseWheel(*environmentLock, *controller_, MouseWheelDirection_Down, fast);
+            core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Down, fast);
           }
         }
         else if (event.type == SDL_MOUSEBUTTONDOWN ||
@@ -133,7 +137,7 @@ namespace OrthancStone
                  event.type == SDL_MOUSEBUTTONUP)
         {
           PointerEvent p;
-          GetSdlViewport(*controller_).GetPointerEvent(p, event, keyboardState, scancodeCount);
+          GetSdlViewport(controller).GetPointerEvent(p, event, keyboardState, scancodeCount);
 
           {
             // Lock to prevent oracle callbacks
@@ -142,15 +146,15 @@ namespace OrthancStone
             switch (event.type)
             {
             case SDL_MOUSEBUTTONDOWN:
-              controller_->HandleMousePress(p);
+              controller.HandleMousePress(p);
               break;
 
             case SDL_MOUSEMOTION:
-              controller_->HandleMouseMove(p);
+              controller.HandleMouseMove(p);
               break;
 
             case SDL_MOUSEBUTTONUP:
-              controller_->HandleMouseRelease(p);
+              controller.HandleMouseRelease(p);
               break;
 
             default:
@@ -165,7 +169,7 @@ namespace OrthancStone
         // Lock to prevent oracle callbacks
         std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-        GetSdlViewport(*controller_).Paint(controller_->GetScene());
+        GetSdlViewport(controller).Paint(controller.GetScene());
       }
 
       // Small delay to avoid using 100% of CPU
@@ -175,11 +179,7 @@ namespace OrthancStone
 
 
   SingleViewportSdlApplication::SingleViewportSdlApplication(const Configuration& configuration,
-                                                             const boost::shared_ptr<IApplicationCore>& core,
-                                                             const std::string& title,
-                                                             unsigned int width,
-                                                             unsigned int height,
-                                                             bool useOpenGL) :
+                                                             const boost::shared_ptr<IApplicationCore>& core) :
     StoneApplication(configuration),
     core_(core)
   {
@@ -187,7 +187,14 @@ namespace OrthancStone
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
     }
+  }
 
+
+  void SingleViewportSdlApplication::OpenWindow(const std::string& title,
+                                                unsigned int width,
+                                                unsigned int height,
+                                                bool useOpenGL)
+  {
     std::unique_ptr<IViewport> viewport;
     if (useOpenGL)
     {
@@ -206,7 +213,8 @@ namespace OrthancStone
       viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
     }
 
-    controller_.reset(new ViewportController(viewport.release()));
+    boost::shared_ptr<ViewportController> controller(new ViewportController(viewport.release()));
+    controllers_.push_back(controller);
   }
 
 

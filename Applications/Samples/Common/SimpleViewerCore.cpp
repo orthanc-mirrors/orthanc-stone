@@ -26,12 +26,14 @@
 #define TEST_MEASURE_TOOLS   0
 
 
-#include "../../../OrthancStone/Sources/Scene2DViewport/AngleMeasureTool.h"
-#include "../../../OrthancStone/Sources/Scene2DViewport/LineMeasureTool.h"
-#include "../../../OrthancStone/Sources/Scene2DViewport/UndoStack.h"
 #include "../../../OrthancStone/Sources/Viewport/DefaultViewportInteractor.h"
 
-#include "../../../OrthancStone/Sources/Scene2DViewport/MeasureCommands.h"  // TODO Refactoring - Remove
+#if TEST_MEASURE_TOOLS == 1
+#  include "../../../OrthancStone/Sources/Scene2DViewport/AngleMeasureTool.h"
+#  include "../../../OrthancStone/Sources/Scene2DViewport/LineMeasureTool.h"
+#  include "../../../OrthancStone/Sources/Scene2DViewport/UndoStack.h"
+#  include "../../../OrthancStone/Sources/Scene2DViewport/MeasureCommands.h"
+#endif
 
 
 #include <boost/make_shared.hpp>
@@ -293,9 +295,9 @@ namespace OrthancStone
 
     New::IObservable::Bind<AnnotationRemovedMessage>(*annotations_, shared_from_this());
 
+#if TEST_MEASURE_TOOLS == 1
     controller_->SetUndoStack(boost::make_shared<UndoStack>());
 
-#if TEST_MEASURE_TOOLS == 1
     {
       boost::shared_ptr<LineMeasureTool> tool = OrthancStone::LineMeasureTool::Create(controller_);
       tool->Enable();

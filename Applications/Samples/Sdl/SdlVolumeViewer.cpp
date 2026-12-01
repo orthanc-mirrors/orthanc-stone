@@ -23,7 +23,7 @@
 #include "../../../OrthancStone/Sources/StoneException.h"
 #include "../../../OrthancStone/Sources/StoneInitialization.h"
 #include "../Common/VolumeViewerCore.h"
-#include "SingleViewportSdlApplication.h"
+#include "SdlStoneApplication.h"
 
 #include <boost/program_options.hpp>
 
@@ -31,7 +31,7 @@
 
 namespace OrthancStone
 {
-  class Startup : public SingleViewportSdlApplication::ICoreStartup
+  class Startup : public SdlStoneApplication::ICoreStartup
   {
   private:
     std::string            orthancUrl_;
@@ -172,7 +172,7 @@ int main(int argc, char* argv[])
 
     boost::shared_ptr<OrthancStone::IApplicationCore> core(new OrthancStone::VolumeViewerCore);
 
-    OrthancStone::SingleViewportSdlApplication app(configuration, core);
+    OrthancStone::SdlStoneApplication app(configuration, core);
     app.OpenWindow("Stone of Orthanc", 800, 600, true /* use OpenGL */);
 
     app.SetCoreStartup(startup.release());

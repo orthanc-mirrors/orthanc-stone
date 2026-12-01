@@ -24,7 +24,7 @@
 #include "../../../OrthancStone/Sources/StoneInitialization.h"
 #include "../Common/SampleHelpers.h"
 #include "../Common/SimpleViewerCore.h"
-#include "SingleViewportSdlApplication.h"
+#include "SdlStoneApplication.h"
 
 #include <boost/program_options.hpp>
 
@@ -205,7 +205,7 @@ static void ProcessOptions(int argc, char* argv[])
 }
 
 
-class Startup : public OrthancStone::SingleViewportSdlApplication::ICoreStartup
+class Startup : public OrthancStone::SdlStoneApplication::ICoreStartup
 {
 private:
   std::string   instanceId_;
@@ -330,7 +330,7 @@ int main(int argc, char* argv[])
 #else
     boost::shared_ptr<OrthancStone::SimpleViewerCore> core(new OrthancStone::Tutu);
 
-    OrthancStone::SingleViewportSdlApplication app(configuration, core);
+    OrthancStone::SdlStoneApplication app(configuration, core);
     app.OpenWindow("Stone of Orthanc", 800, 600, true /* use OpenGL */);
 
     app.SetCoreStartup(new Startup(instanceId, frameIndex));

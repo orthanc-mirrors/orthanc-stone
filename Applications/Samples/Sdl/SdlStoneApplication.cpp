@@ -20,7 +20,7 @@
  **/
 
 
-#include "SingleViewportSdlApplication.h"
+#include "SdlStoneApplication.h"
 
 #include "../../../OrthancStone/Sources/Scene2DViewport/ViewportController.h"
 #include "../../../OrthancStone/Sources/StoneException.h"
@@ -39,7 +39,7 @@ namespace OrthancStone
   }
 
 
-  ViewportController& SingleViewportSdlApplication::GetControllerFromWindowId(uint32_t windowId) const
+  ViewportController& SdlStoneApplication::GetControllerFromWindowId(uint32_t windowId) const
   {
     WindowIdToControllerIndex::const_iterator found = windowIdToControllerIndex_.find(windowId);
 
@@ -56,8 +56,8 @@ namespace OrthancStone
   }
 
 
-  bool SingleViewportSdlApplication::ProcessEvent(const boost::shared_ptr<Context>& context,
-                                                  const SDL_Event& event) const
+  bool SdlStoneApplication::ProcessEvent(const boost::shared_ptr<Context>& context,
+                                         const SDL_Event& event) const
   {
     if (event.type == SDL_WINDOWEVENT &&
         (event.window.event == SDL_WINDOWEVENT_RESIZED ||
@@ -151,7 +151,7 @@ namespace OrthancStone
   }
 
 
-  void SingleViewportSdlApplication::RunInternal(const boost::shared_ptr<Context>& context)
+  void SdlStoneApplication::RunInternal(const boost::shared_ptr<Context>& context)
   {
     assert(core_.get() != NULL);
     core_->CreateComponents(context, controllers_);
@@ -213,8 +213,8 @@ namespace OrthancStone
   }
 
 
-  SingleViewportSdlApplication::SingleViewportSdlApplication(const Configuration& configuration,
-                                                             const boost::shared_ptr<IApplicationCore>& core) :
+  SdlStoneApplication::SdlStoneApplication(const Configuration& configuration,
+                                           const boost::shared_ptr<IApplicationCore>& core) :
     StoneApplication(configuration),
     core_(core)
   {
@@ -225,10 +225,10 @@ namespace OrthancStone
   }
 
 
-  void SingleViewportSdlApplication::OpenWindow(const std::string& title,
-                                                unsigned int width,
-                                                unsigned int height,
-                                                bool useOpenGL)
+  void SdlStoneApplication::OpenWindow(const std::string& title,
+                                       unsigned int width,
+                                       unsigned int height,
+                                       bool useOpenGL)
   {
     std::unique_ptr<SdlViewport> viewport;
     if (useOpenGL)
@@ -263,7 +263,7 @@ namespace OrthancStone
   }
 
 
-  void SingleViewportSdlApplication::SetCoreStartup(ICoreStartup* startup)
+  void SdlStoneApplication::SetCoreStartup(ICoreStartup* startup)
   {
     if (startup == NULL)
     {
@@ -276,7 +276,7 @@ namespace OrthancStone
   }
 
 
-  bool SingleViewportSdlApplication::Run()
+  bool SdlStoneApplication::Run()
   {
     try
     {

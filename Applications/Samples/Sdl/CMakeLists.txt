@@ -106,7 +106,7 @@ project(SdlSimpleViewer)
 add_executable(SdlSimpleViewer
   ../Common/SimpleViewerCore.cpp
   SdlSimpleViewer.cpp
-  SingleViewportSdlApplication.cpp
+  SdlStoneApplication.cpp
   )
 
 if (COMMAND DefineSourceBasenameForTarget)
@@ -121,7 +121,7 @@ project(SdlVolumeViewer)
 add_executable(SdlVolumeViewer
   ../Common/VolumeViewerCore.cpp
   SdlVolumeViewer.cpp
-  SingleViewportSdlApplication.cpp
+  SdlStoneApplication.cpp
   )
 
 if (COMMAND DefineSourceBasenameForTarget)

@@ -28,7 +28,7 @@
 
 namespace OrthancStone
 {
-  class SingleViewportSdlApplication : public StoneApplication
+  class SdlStoneApplication : public StoneApplication
   {
   public:
     class ICoreStartup : public boost::noncopyable
@@ -59,8 +59,8 @@ namespace OrthancStone
     void RunInternal(const boost::shared_ptr<Context>& context);
 
   public:
-    SingleViewportSdlApplication(const Configuration& configuration,
-                                 const boost::shared_ptr<IApplicationCore>& core);
+    SdlStoneApplication(const Configuration& configuration,
+                        const boost::shared_ptr<IApplicationCore>& core);
 
     void OpenWindow(const std::string& title,
                     unsigned int width,

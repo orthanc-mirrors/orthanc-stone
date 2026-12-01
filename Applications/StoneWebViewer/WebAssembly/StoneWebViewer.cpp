@@ -2687,9 +2687,10 @@ private:
       compositor.Refresh(controller_->GetScene());
     }
 
-    virtual void FitContent(OrthancStone::ICompositor& compositor) ORTHANC_OVERRIDE
+    virtual void FitContent(unsigned int canvasWidth,
+                            unsigned int canvasHeight) ORTHANC_OVERRIDE
     {
-      controller_->GetScene().FitContent(compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+      controller_->GetScene().FitContent(canvasWidth, canvasHeight);
     }
 
     virtual void HandleMousePress(const OrthancStone::PointerEvent& event,

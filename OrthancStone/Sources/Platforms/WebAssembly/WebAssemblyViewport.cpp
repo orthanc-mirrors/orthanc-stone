@@ -298,7 +298,7 @@ namespace OrthancStone
     if (controller_)
     {
       RefreshCanvasSize();
-      controller_->FitContent(GetCompositor());
+      controller_->FitContent(GetCompositor().GetCanvasWidth(), GetCompositor().GetCanvasHeight());
       PaintInternal();  // Mandatory to work with Firefox
     }
   }

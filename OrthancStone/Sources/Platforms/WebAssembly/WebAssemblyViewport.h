@@ -58,7 +58,8 @@ namespace OrthancStone
 
       virtual void Paint(ICompositor& compositor) = 0;
 
-      virtual void FitContent(ICompositor& compositor) = 0;
+      virtual void FitContent(unsigned int canvasWidth,
+                              unsigned int canvasHeight) = 0;
 
       virtual void HandleMousePress(const PointerEvent& event,
                                     unsigned int canvasWidth,

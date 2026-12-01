@@ -70,11 +70,6 @@ namespace OrthancStone
         static_cast<double>(y) + 0.5 - static_cast<double>(GetCanvasHeight()) / 2.0);
     }
 
-    void FitContent(Scene2D& scene) const
-    {
-      scene.FitContent(GetCanvasWidth(), GetCanvasHeight());
-    }
-
 #if ORTHANC_ENABLE_LOCALE == 1
     virtual TextBoundingBox* ComputeTextBoundingBox(size_t fontIndex,
                                                     const std::string& utf8) = 0;

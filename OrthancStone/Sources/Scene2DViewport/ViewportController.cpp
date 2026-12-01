@@ -293,7 +293,7 @@ namespace OrthancStone
     if (sharedViewport)
     {
       std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
-      lock->GetCompositor().FitContent(*scene_);
+      scene_->FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
 
       BroadcastMessage(SceneTransformChanged(*this));

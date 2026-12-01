@@ -114,8 +114,7 @@ namespace OrthancStone
 
       virtual void FitContent(ICompositor& compositor) ORTHANC_OVERRIDE
       {
-        // TODO Refactoring - Relocking here
-        compositor.FitContent(controller_->GetScene());
+        controller_->GetScene().FitContent(compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
       }
 
       virtual void HandleMousePress(const PointerEvent& event,

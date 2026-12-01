@@ -2689,7 +2689,7 @@ private:
 
     virtual void FitContent(OrthancStone::ICompositor& compositor) ORTHANC_OVERRIDE
     {
-      compositor.FitContent(controller_->GetScene());
+      controller_->GetScene().FitContent(compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
     }
 
     virtual void HandleMousePress(const OrthancStone::PointerEvent& event,
@@ -3074,7 +3074,7 @@ private:
         }
         else
         {
-          lock->GetCompositor().FitContent(scene);
+          scene.FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
         }
 
         //stoneAnnotations_->Render(scene);
@@ -3092,7 +3092,7 @@ private:
         else
         {
           // This supersedes the (incorrect) FIX_LSD_479 that broke pixel spacing in annotations
-          lock->GetCompositor().FitContent(scene);
+          scene.FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
         }
       }
         
@@ -3630,7 +3630,7 @@ public:
 
     if (fitContent)
     {
-      lock->GetCompositor().FitContent(controller_->GetScene());
+      controller_->GetScene().FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
     }
 
     stoneAnnotations_->ClearHover();

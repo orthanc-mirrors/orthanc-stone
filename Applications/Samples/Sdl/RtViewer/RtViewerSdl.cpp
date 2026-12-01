@@ -278,7 +278,7 @@ namespace OrthancStone
                 if (view)
                 {
                   std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
-                  lock->GetCompositor().FitContent(view->GetController()->GetScene());
+                  view->GetController()->GetScene().FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
                   lock->Invalidate();
                 }
                 break;

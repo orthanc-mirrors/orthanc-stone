@@ -68,7 +68,7 @@ namespace OrthancStone
         break;
     }
       
-    target.AddPosition(compositor.GetPixelCenterCoordinates(x, y));
+    target.AddPosition(ICompositor::GetPixelCenterCoordinates(x, y, compositor.GetCanvasWidth(), compositor.GetCanvasHeight()));
     target.SetAltModifier(source.altKey);
     target.SetControlModifier(source.ctrlKey);
     target.SetShiftModifier(source.shiftKey);
@@ -337,7 +337,8 @@ namespace OrthancStone
     PointerEvent event;
     for (int i = 0; i < touchEvent->numTouches; i++)
     {
-      event.AddPosition(compositor.GetPixelCenterCoordinates(touchEvent->touches[i].targetX, touchEvent->touches[i].targetY));
+      event.AddPosition(ICompositor::GetPixelCenterCoordinates(touchEvent->touches[i].targetX, touchEvent->touches[i].targetY,
+                                                               compositor.GetCanvasWidth(), compositor.GetCanvasHeight()));
     }
 
     switch (eventType)

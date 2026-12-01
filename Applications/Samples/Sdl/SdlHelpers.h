@@ -118,7 +118,8 @@ namespace OrthancStoneHelpers
       break;
     }
 
-    p.AddPosition(compositor.GetPixelCenterCoordinates(event.button.x, event.button.y));
+    p.AddPosition(ICompositor::GetPixelCenterCoordinates(event.button.x, event.button.y,
+                                                         compositor.GetCanvasWidth(), compositor.GetCanvasHeight()));
     p.SetAltModifier( (modifiers & KeyboardModifiers_Alt) != 0);
     p.SetControlModifier( (modifiers & KeyboardModifiers_Control) != 0);
     p.SetShiftModifier( (modifiers & KeyboardModifiers_Shift) != 0);

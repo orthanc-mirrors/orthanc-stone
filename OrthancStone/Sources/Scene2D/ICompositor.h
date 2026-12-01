@@ -63,11 +63,11 @@ namespace OrthancStone
 #endif
 
     // Get the center of the given pixel, in canvas coordinates
-    ScenePoint2D GetPixelCenterCoordinates(int x, int y) const
+    static ScenePoint2D GetPixelCenterCoordinates(int x, int y, unsigned int canvasWidth, unsigned int canvasHeight)
     {
       return ScenePoint2D(
-        static_cast<double>(x) + 0.5 - static_cast<double>(GetCanvasWidth()) / 2.0,
-        static_cast<double>(y) + 0.5 - static_cast<double>(GetCanvasHeight()) / 2.0);
+        static_cast<double>(x) + 0.5 - static_cast<double>(canvasWidth) / 2.0,
+        static_cast<double>(y) + 0.5 - static_cast<double>(canvasHeight) / 2.0);
     }
 
 #if ORTHANC_ENABLE_LOCALE == 1

@@ -189,11 +189,11 @@ namespace OrthancStone
 
 
 #if ORTHANC_ENABLE_OPENGL == 1
-  bool SdlOpenGLViewport::IsEventFromThisWindow(const SDL_Event &event)
+  uint32_t SdlOpenGLViewport::GetWindowId()
   {
     const SdlWindow& sdlWindowWrapper = context_.GetWindow();
     SDL_Window* sdlWindow = sdlWindowWrapper.GetObject();
-    return event.window.windowID == SDL_GetWindowID(sdlWindow);
+    return SDL_GetWindowID(sdlWindow);
   }
 #endif
   
@@ -251,10 +251,10 @@ namespace OrthancStone
     }
   }
 
-  bool SdlCairoViewport::IsEventFromThisWindow(const SDL_Event &event)
+  uint32_t SdlCairoViewport::GetWindowId()
   {
     SDL_Window* sdlWindow = window_.GetObject();
-    return event.window.windowID == SDL_GetWindowID(sdlWindow);
+    return SDL_GetWindowID(sdlWindow);
   }
 
   void SdlCairoViewport::Paint(const Scene2D& scene)

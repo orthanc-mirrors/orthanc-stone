@@ -33,11 +33,6 @@
 
 namespace OrthancStone
 {
-  static SdlViewport& GetSdlViewport(ViewportController& controller)
-  {
-    return dynamic_cast<SdlViewport&>(controller.GetViewport());
-  }
-
   void SingleViewportSdlApplication::RunInternal(const boost::shared_ptr<Context>& context)
   {
     assert(core_.get() != NULL);
@@ -48,9 +43,6 @@ namespace OrthancStone
     }
 
     core_->CreateComponents(context, controllers_);
-
-    assert(controllers_[0]);
-    ViewportController& controller = *controllers_[0];
 
     if (startup_.get() != NULL)
     {
@@ -74,7 +66,7 @@ namespace OrthancStone
           stop = true;
           break;
         }
-        else if (GetSdlViewport(*controllers_[0]).IsRefreshEvent(event))
+        else if (dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).IsRefreshEvent(event))
         {
           paint = true;
         }
@@ -84,7 +76,7 @@ namespace OrthancStone
                   event.window.event == SDL_WINDOWEVENT_SHOWN ||
                   event.window.event == SDL_WINDOWEVENT_EXPOSED))
         {
-          std::unique_ptr<IViewport::ILock> viewportLock(controller.GetViewport().Lock());
+          std::unique_ptr<IViewport::ILock> viewportLock(controllers_[0]->GetViewport().Lock());
           viewportLock->RefreshCanvasSize();
         }
         else if (event.type == SDL_TEXTINPUT)
@@ -96,7 +88,7 @@ namespace OrthancStone
           {
             if (s[0] == 'f')
             {
-              GetSdlViewport(controller).ToggleMaximize();
+              dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).ToggleMaximize();
             }
             else if (s[0] == 'q')
             {
@@ -107,7 +99,7 @@ namespace OrthancStone
               // Lock to prevent oracle callbacks
               std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-              core_->HandleKeyDown(*environmentLock, controller, s[0]);
+              core_->HandleKeyDown(*environmentLock, *controllers_[0], s[0]);
             }
           }
         }
@@ -125,11 +117,11 @@ namespace OrthancStone
           // Note that MouseWheelDirection is reversed wrt. WebAssembly
           if (event.wheel.y > 0)
           {
-            core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Up, fast);
+            core_->HandleMouseWheel(*environmentLock, *controllers_[0], MouseWheelDirection_Up, fast);
           }
           else if (event.wheel.y < 0)
           {
-            core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Down, fast);
+            core_->HandleMouseWheel(*environmentLock, *controllers_[0], MouseWheelDirection_Down, fast);
           }
         }
         else if (event.type == SDL_MOUSEBUTTONDOWN ||
@@ -137,7 +129,7 @@ namespace OrthancStone
                  event.type == SDL_MOUSEBUTTONUP)
         {
           PointerEvent p;
-          GetSdlViewport(controller).GetPointerEvent(p, event, keyboardState, scancodeCount);
+          dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetPointerEvent(p, event, keyboardState, scancodeCount);
 
           {
             // Lock to prevent oracle callbacks
@@ -146,15 +138,15 @@ namespace OrthancStone
             switch (event.type)
             {
             case SDL_MOUSEBUTTONDOWN:
-              controller.HandleMousePress(p);
+              controllers_[0]->HandleMousePress(p);
               break;
 
             case SDL_MOUSEMOTION:
-              controller.HandleMouseMove(p);
+              controllers_[0]->HandleMouseMove(p);
               break;
 
             case SDL_MOUSEBUTTONUP:
-              controller.HandleMouseRelease(p);
+              controllers_[0]->HandleMouseRelease(p);
               break;
 
             default:
@@ -169,7 +161,7 @@ namespace OrthancStone
         // Lock to prevent oracle callbacks
         std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-        GetSdlViewport(controller).Paint(controller.GetScene());
+        dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).Paint(controllers_[0]->GetScene());
       }
 
       // Small delay to avoid using 100% of CPU

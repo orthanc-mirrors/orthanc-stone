@@ -111,7 +111,7 @@ namespace OrthancStone
       return new SdlLock(*this);
     }
 
-    virtual bool IsEventFromThisWindow(const SDL_Event& event) = 0;
+    virtual uint32_t GetWindowId() = 0;
 
     virtual void ToggleMaximize() = 0;
 
@@ -145,7 +145,7 @@ namespace OrthancStone
 
     virtual ~SdlOpenGLViewport();
 
-    virtual bool IsEventFromThisWindow(const SDL_Event& event) ORTHANC_OVERRIDE;
+    virtual uint32_t GetWindowId() ORTHANC_OVERRIDE;
 
     virtual void Paint(const Scene2D& scene) ORTHANC_OVERRIDE;
 
@@ -173,7 +173,7 @@ namespace OrthancStone
 
     virtual ~SdlCairoViewport();
 
-    virtual bool IsEventFromThisWindow(const SDL_Event& event) ORTHANC_OVERRIDE;
+    virtual uint32_t GetWindowId() ORTHANC_OVERRIDE;
 
     virtual void Paint(const Scene2D& scene) ORTHANC_OVERRIDE;
 

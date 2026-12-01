@@ -240,7 +240,7 @@ namespace OrthancStone
           boost::shared_ptr<RtViewerView> view;
           for (size_t i = 0; i < views.size(); i++)
           {
-            if (dynamic_cast<OrthancStone::SdlViewport&>(views[i]->GetController()->GetViewport()).IsEventFromThisWindow(sdlEvent))
+            if (dynamic_cast<OrthancStone::SdlViewport&>(views[i]->GetController()->GetViewport()).GetWindowId() == sdlEvent.window.windowID)
             {
               view = views[i];
               break;

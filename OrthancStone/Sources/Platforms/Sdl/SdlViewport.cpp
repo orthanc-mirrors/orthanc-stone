@@ -63,6 +63,14 @@ namespace OrthancStone
     {
       throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
     }
+
+    scancodeCount_ = 0;
+    keyboardState_ = SDL_GetKeyboardState(&scancodeCount_);
+
+    if (keyboardState_ == NULL)
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
+    }
   }
   
   void SdlViewport::SendRefreshEvent()
@@ -82,45 +90,44 @@ namespace OrthancStone
   }
 
 
-  KeyboardModifiers SdlViewport::GetKeyboardModifiers(const uint8_t* keyboardState,
-                                                      const int scancodeCount)
+  KeyboardModifiers SdlViewport::GetKeyboardModifiers() const
   {
     int result = KeyboardModifiers_None;
 
-    if (keyboardState != NULL)
+    if (keyboardState_ != NULL)
     {
-      if (SDL_SCANCODE_LSHIFT < scancodeCount &&
-          keyboardState[SDL_SCANCODE_LSHIFT])
+      if (SDL_SCANCODE_LSHIFT < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_LSHIFT])
       {
         result |= KeyboardModifiers_Shift;
       }
 
-      if (SDL_SCANCODE_RSHIFT < scancodeCount &&
-          keyboardState[SDL_SCANCODE_RSHIFT])
+      if (SDL_SCANCODE_RSHIFT < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_RSHIFT])
       {
         result |= KeyboardModifiers_Shift;
       }
 
-      if (SDL_SCANCODE_LCTRL < scancodeCount &&
-          keyboardState[SDL_SCANCODE_LCTRL])
+      if (SDL_SCANCODE_LCTRL < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_LCTRL])
       {
         result |= KeyboardModifiers_Control;
       }
 
-      if (SDL_SCANCODE_RCTRL < scancodeCount &&
-          keyboardState[SDL_SCANCODE_RCTRL])
+      if (SDL_SCANCODE_RCTRL < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_RCTRL])
       {
         result |= KeyboardModifiers_Control;
       }
 
-      if (SDL_SCANCODE_LALT < scancodeCount &&
-          keyboardState[SDL_SCANCODE_LALT])
+      if (SDL_SCANCODE_LALT < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_LALT])
       {
         result |= KeyboardModifiers_Alt;
       }
 
-      if (SDL_SCANCODE_RALT < scancodeCount &&
-          keyboardState[SDL_SCANCODE_RALT])
+      if (SDL_SCANCODE_RALT < scancodeCount_ &&
+          keyboardState_[SDL_SCANCODE_RALT])
       {
         result |= KeyboardModifiers_Alt;
       }
@@ -131,8 +138,7 @@ namespace OrthancStone
 
 
   void SdlViewport::GetPointerEvent(PointerEvent& p,
-                                    SDL_Event event,
-                                    KeyboardModifiers modifiers)
+                                    SDL_Event event)
   {
     {
       SdlLock lock(*this);
@@ -159,6 +165,7 @@ namespace OrthancStone
         break;
     }
 
+    KeyboardModifiers modifiers = GetKeyboardModifiers();
     p.SetAltModifier( (modifiers & KeyboardModifiers_Alt) != 0);
     p.SetControlModifier( (modifiers & KeyboardModifiers_Control) != 0);
     p.SetShiftModifier( (modifiers & KeyboardModifiers_Shift) != 0);

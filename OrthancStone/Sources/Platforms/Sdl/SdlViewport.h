@@ -55,6 +55,8 @@ namespace OrthancStone
     boost::recursive_mutex        mutex_;
     uint32_t                      refreshEvent_;
     std::unique_ptr<ICompositor>  compositor_;
+    int                           scancodeCount_;
+    const uint8_t*                keyboardState_;
 
     void SendRefreshEvent();
 
@@ -118,12 +120,10 @@ namespace OrthancStone
     // Must be invoked from the main SDL thread
     virtual void Paint(const Scene2D& scene) = 0;
 
-    static KeyboardModifiers GetKeyboardModifiers(const uint8_t* keyboardState,
-                                                  const int scancodeCount);
+    KeyboardModifiers GetKeyboardModifiers() const;
 
     void GetPointerEvent(PointerEvent& p,
-                         SDL_Event event,
-                         KeyboardModifiers modifiers);
+                         SDL_Event event);
   };
 
 

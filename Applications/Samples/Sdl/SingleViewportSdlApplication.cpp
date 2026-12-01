@@ -49,9 +49,6 @@ namespace OrthancStone
       startup_->Start(*core_);
     }
 
-    int scancodeCount = 0;
-    const uint8_t* keyboardState = SDL_GetKeyboardState(&scancodeCount);
-
     // SDL event loop
     bool stop = false;
     while (!stop)
@@ -105,11 +102,8 @@ namespace OrthancStone
         }
         else if (event.type == SDL_MOUSEWHEEL)
         {
-          bool fast = false;
-          if (keyboardState[SDL_SCANCODE_LCTRL])  // Speed up scrolling if CTRL is down
-          {
-            fast = true;
-          }
+          const KeyboardModifiers modifiers = dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetKeyboardModifiers();
+          const bool fast = (modifiers & KeyboardModifiers_Control);  // Speed up scrolling if CTRL is down
 
           // Lock to prevent oracle callbacks
           std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
@@ -128,12 +122,8 @@ namespace OrthancStone
                  event.type == SDL_MOUSEMOTION ||
                  event.type == SDL_MOUSEBUTTONUP)
         {
-          SdlViewport& viewport = dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport());
-
-          KeyboardModifiers modifiers = viewport.GetKeyboardModifiers(keyboardState, scancodeCount);
-
           PointerEvent p;
-          viewport.GetPointerEvent(p, event, modifiers);
+          dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetPointerEvent(p, event);
 
           {
             // Lock to prevent oracle callbacks

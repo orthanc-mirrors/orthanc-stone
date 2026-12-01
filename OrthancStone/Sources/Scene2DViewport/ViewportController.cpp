@@ -32,10 +32,15 @@
 
 namespace OrthancStone
 {
-  ViewportController::ViewportController(const boost::shared_ptr<IViewport>& viewport) :
+  ViewportController::ViewportController(IViewport* viewport) :
     scene_(new Scene2D),
     viewport_(viewport)
   {
+    if (viewport == NULL)
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
+    }
+
     // undoStack_ is not default-initialized, which basically means empty.
     // The controller must be able to cope with this.
   }
@@ -211,11 +216,10 @@ namespace OrthancStone
       }
 
       // No measure tool, create new tracker from the interactor
-      boost::shared_ptr<IViewport> sharedViewport(viewport_);
-      if (interactor_.get() != NULL &&
-          sharedViewport)
+      if (interactor_.get() != NULL)
       {
-        std::unique_ptr<IViewport::ILock> viewportLock(sharedViewport->Lock());
+        assert(viewport_.get() != NULL);
+        std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
         activeTracker_.reset(interactor_->CreateTracker(GetScene(), event,
                                                         viewportLock->GetCompositor().GetCanvasWidth(),
                                                         viewportLock->GetCompositor().GetCanvasHeight()));
@@ -277,47 +281,33 @@ namespace OrthancStone
 
   void ViewportController::InvalidateViewport()
   {
-    boost::shared_ptr<IViewport> sharedViewport(viewport_.lock());
-
-    if (sharedViewport)
-    {
-      std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
-      lock->Invalidate();
-    }
+    assert(viewport_.get() != NULL);
+    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    lock->Invalidate();
   }
 
 
   void ViewportController::FitContent()
   {
-    boost::shared_ptr<IViewport> sharedViewport(viewport_.lock());
+    assert(viewport_.get() != NULL);
 
-    if (sharedViewport)
     {
-      std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
+      std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
       scene_->FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
-
-      BroadcastMessage(SceneTransformChanged(*this));
     }
+
+    BroadcastMessage(SceneTransformChanged(*this));
   }
 
 
   void ViewportController::GetCanvasSize(unsigned int& width,
                                          unsigned int& height)
   {
-    boost::shared_ptr<IViewport> sharedViewport(viewport_.lock());
-
-    if (sharedViewport)
-    {
-      std::unique_ptr<IViewport::ILock> lock(sharedViewport->Lock());
-      width = lock->GetCompositor().GetCanvasWidth();
-      height = lock->GetCompositor().GetCanvasHeight();
-    }
-    else
-    {
-      width = 0;
-      height = 0;
-    }
+    assert(viewport_.get() != NULL);
+    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    width = lock->GetCompositor().GetCanvasWidth();
+    height = lock->GetCompositor().GetCanvasHeight();
   }
 
 

@@ -84,10 +84,10 @@ namespace OrthancStone
 #endif
   }
 
-  boost::shared_ptr<IViewport> RtViewerView::CreateViewport(const std::string& canvasId)
+  IViewport* RtViewerView::CreateViewport(const std::string& canvasId)
   {
     // False means we do NOT let Windows treat this as a legacy application that needs to be scaled
-    return boost::shared_ptr<SdlOpenGLViewport>(new SdlOpenGLViewport(canvasId, 1024, 1024, false));
+    return new SdlOpenGLViewport(canvasId, 1024, 1024, false);
   }
 
   void RtViewerView::CleanupViewportEvents()
@@ -174,7 +174,7 @@ namespace OrthancStone
                                     unsigned int canvasWidth,
                                     unsigned int canvasHeight)
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
     const Scene2D& scene = controller_->GetScene();
 
     std::string ttf;
@@ -240,7 +240,7 @@ namespace OrthancStone
           boost::shared_ptr<RtViewerView> view;
           for (size_t i = 0; i < views.size(); i++)
           {
-            if (dynamic_cast<OrthancStone::SdlViewport&>(*views[i]->GetViewport()).IsEventFromThisWindow(sdlEvent))
+            if (dynamic_cast<OrthancStone::SdlViewport&>(views[i]->GetController()->GetViewport()).IsEventFromThisWindow(sdlEvent))
             {
               view = views[i];
               break;
@@ -258,7 +258,7 @@ namespace OrthancStone
                     sdlEvent.window.event == SDL_WINDOWEVENT_SHOWN ||
                     sdlEvent.window.event == SDL_WINDOWEVENT_EXPOSED))
           {
-            std::unique_ptr<OrthancStone::IViewport::ILock> lock(view->GetViewport()->Lock());
+            std::unique_ptr<OrthancStone::IViewport::ILock> lock(view->GetController()->GetViewport().Lock());
             lock->RefreshCanvasSize();
           }
           else if (sdlEvent.type == SDL_KEYDOWN &&
@@ -269,14 +269,14 @@ namespace OrthancStone
               case SDLK_f:
                 if (view)
                 {
-                  dynamic_cast<OrthancStone::SdlViewport&>(*view->GetViewport()).ToggleMaximize();
+                  dynamic_cast<OrthancStone::SdlViewport&>(view->GetController()->GetViewport()).ToggleMaximize();
                 }
                 break;
 
               case SDLK_s:
                 if (view)
                 {
-                  std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
+                  std::unique_ptr<IViewport::ILock> lock(view->GetController()->GetViewport().Lock());
                   view->GetController()->GetScene().FitContent(lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
                   lock->Invalidate();
                 }
@@ -297,7 +297,7 @@ namespace OrthancStone
             if (view)
             {
               PointerEvent p;
-              dynamic_cast<OrthancStone::SdlViewport&>(*view->GetViewport()).GetPointerEvent(p, sdlEvent, keyboardState, scancodeCount);
+              dynamic_cast<OrthancStone::SdlViewport&>(view->GetController()->GetViewport()).GetPointerEvent(p, sdlEvent, keyboardState, scancodeCount);
 
               switch (sdlEvent.type)
               {
@@ -342,7 +342,7 @@ namespace OrthancStone
             if (view/* &&
                 dynamic_cast<OrthancStone::SdlViewport&>(*view->GetViewport()).IsRefreshEvent(sdlEvent)*/)
             {
-              std::unique_ptr<OrthancStone::IViewport::ILock> lock(view->GetViewport()->Lock());
+              std::unique_ptr<OrthancStone::IViewport::ILock> lock(view->GetController()->GetViewport().Lock());
               lock->GetCompositor().Refresh(view->GetController()->GetScene());
             }
           }

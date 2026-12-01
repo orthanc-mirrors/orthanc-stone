@@ -47,8 +47,8 @@ namespace OrthancStone
     virtual void SwapRenderingBuffer() ORTHANC_OVERRIDE;
     
   public:
-    static boost::shared_ptr<WebAssemblyCairoViewport> Create(const std::string& canvasId,
-                                                              bool focusable,
-                                                              bool enableEmscriptenMouseEvents);
+    static WebAssemblyViewport* Create(const std::string& canvasId,
+                                       bool focusable,
+                                       bool enableEmscriptenMouseEvents);
   };
 }

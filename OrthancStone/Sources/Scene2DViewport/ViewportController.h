@@ -81,7 +81,7 @@ namespace OrthancStone
                                         SceneTransformChanged, \
                                         ViewportController);  // TODO Refactoring - Remove this
 
-    explicit ViewportController(const boost::shared_ptr<IViewport>& viewport);
+    explicit ViewportController(IViewport* viewport);
 
     /**
     This method returns the list of measure tools containing the supplied point
@@ -193,13 +193,18 @@ namespace OrthancStone
 
     void AcquireInteractor(IViewportInteractor* interactor);
 
+    IViewport& GetViewport() const
+    {
+      return *viewport_;
+    }
+
   private:
     // The scene can be used by the higher-level objects (including the
     // measuring tools), possibly in their destructor, and so it must be 
     // deleted last (and, thus, constructed first)
     std::unique_ptr<Scene2D>   scene_;
 
-    boost::weak_ptr<IViewport>                    viewport_;
+    std::unique_ptr<IViewport>                    viewport_;
     boost::shared_ptr<UndoStack>                  undoStackW_;  // Global stack, possibly shared by all viewports
     std::vector<boost::shared_ptr<MeasureTool> >  measureTools_;  // TODO Refactoring - Make this a std::set?
     boost::shared_ptr<IFlexiblePointerTracker>    activeTracker_;  // TODO Refactoring - Couldn't this be a "std::unique_ptr"?

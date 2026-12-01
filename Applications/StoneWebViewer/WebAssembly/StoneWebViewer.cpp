@@ -2723,7 +2723,6 @@ private:
 
   std::unique_ptr<IObserver>                   observer_;
   OrthancStone::StoneApplication::Context&               context_;
-  boost::shared_ptr<OrthancStone::WebAssemblyViewport>   viewport_;
   boost::shared_ptr<OrthancStone::ViewportController>    controller_;
   boost::shared_ptr<OrthancStone::DicomResourcesLoader> loader_;
   OrthancStone::DicomSource                    source_;
@@ -2829,7 +2828,7 @@ private:
   void ClearViewport()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().DeleteLayer(LAYER_TEXTURE);
       //lock->GetCompositor().Refresh(viewport_->GetController()->GetScene());
       lock->Invalidate();
@@ -3035,7 +3034,7 @@ private:
     holder.AddLayer(LAYER_TEXTURE, layer.release());
 
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
 
       OrthancStone::Scene2D& scene = controller_->GetScene();
 
@@ -3266,7 +3265,7 @@ private:
 
   void UpdateCurrentTextureParameters()
   {
-    std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
 
     if (controller_->GetScene().HasLayer(LAYER_TEXTURE))
     {
@@ -3305,29 +3304,34 @@ private:
       throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
     }
 
-    if (softwareRendering)
     {
-      LOG(INFO) << "Creating Cairo viewport in canvas: " << canvas;
-      viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvas, false /* not focusable */, true);
-    }
-    else
-    {
-      LOG(INFO) << "Creating WebGL viewport in canvas: " << canvas;
-      viewport_ = OrthancStone::WebGLViewport::Create(canvas, false /* not focusable */, true);
+      std::unique_ptr<OrthancStone::WebAssemblyViewport> viewport;
+      if (softwareRendering)
+      {
+        LOG(INFO) << "Creating Cairo viewport in canvas: " << canvas;
+        viewport.reset(OrthancStone::WebAssemblyCairoViewport::Create(canvas, false /* not focusable */, true));
+      }
+      else
+      {
+        LOG(INFO) << "Creating WebGL viewport in canvas: " << canvas;
+        viewport.reset(OrthancStone::WebGLViewport::Create(canvas, false /* not focusable */, true));
+      }
+
+      {
+        std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport->Lock());
+        std::string ttf;
+        Orthanc::EmbeddedResources::GetFileResource(ttf, Orthanc::EmbeddedResources::UBUNTU_FONT);
+        lock->GetCompositor().SetFont(0, ttf, 16 /* font size */, Orthanc::Encoding_Latin1);
+        font_.LoadFont(ttf, 16 /* font size */);
+      }
+
+      // TODO Refactoring
+      emscripten_set_wheel_callback(viewport->GetCanvasCssSelector().c_str(), this, true, OnWheel);
+
+      controller_.reset(new OrthancStone::ViewportController(viewport.release()));
     }
 
-    {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
-      std::string ttf;
-      Orthanc::EmbeddedResources::GetFileResource(ttf, Orthanc::EmbeddedResources::UBUNTU_FONT);
-      lock->GetCompositor().SetFont(0, ttf, 16 /* font size */, Orthanc::Encoding_Latin1);
-      font_.LoadFont(ttf, 16 /* font size */);
-    }
-
-    controller_.reset(new OrthancStone::ViewportController(viewport_));
-    viewport_->AcquireController(new Controller(controller_));
-
-    emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, true, OnWheel);
+    dynamic_cast<OrthancStone::WebAssemblyViewport&>(controller_->GetViewport()).AcquireController(new Controller(controller_));
 
     stoneAnnotations_.reset(new OrthancStone::AnnotationsSceneLayer(LAYER_ANNOTATIONS_STONE));
     stoneAnnotations_->SetProbedLayer(LAYER_TEXTURE);
@@ -3401,7 +3405,7 @@ private:
   void RefreshAnnotations(bool save)
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       stoneAnnotations_->Render(controller_->GetScene());
       lock->Invalidate();
     }
@@ -3475,13 +3479,19 @@ private:
     return color_;
   }
 
+  OrthancStone::WebAssemblyViewport& GetViewport() const
+  {
+    assert(controller_);
+    return dynamic_cast<OrthancStone::WebAssemblyViewport&>(controller_->GetViewport());
+  }
+
 public:
   virtual ~ViewerViewport()
   {
     // Unregister the callbacks to avoid any call with a "void*" that
     // has been destroyed. "WebAssemblyViewport::CreateObjectCookie()"
     // provides a more advanced alternative.
-    emscripten_set_wheel_callback(viewport_->GetCanvasCssSelector().c_str(), this, true, NULL);
+    emscripten_set_wheel_callback(GetViewport().GetCanvasCssSelector().c_str(), this, true, NULL);
   }
 
   static boost::shared_ptr<ViewerViewport> Create(OrthancStone::StoneApplication::Context& context,
@@ -3520,7 +3530,7 @@ public:
     }
 
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport->viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport->controller_->GetViewport().Lock());
       viewport->OldRegister<OrthancStone::ViewportController::SceneTransformChanged>(*viewport->controller_, &ViewerViewport::Handle);
     }
 
@@ -3624,7 +3634,7 @@ public:
   // which does not trigger the "emscripten_set_resize_callback()"
   void UpdateSize(bool fitContent)
   {
-    std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
     lock->RefreshCanvasSize();
 
     if (fitContent)
@@ -3645,8 +3655,7 @@ public:
 
   const std::string& GetCanvasId() const
   {
-    assert(viewport_);
-    return viewport_->GetCanvasId();
+    return GetViewport().GetCanvasId();
   }
 
 
@@ -3818,7 +3827,7 @@ public:
     }
 
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
 
       if (layer->GetChainsCount() == 0)
       {
@@ -3838,7 +3847,7 @@ public:
   void ClearReferenceLines()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().DeleteLayer(LAYER_REFERENCE_LINES);
       lock->Invalidate();
     }
@@ -3850,7 +3859,7 @@ public:
     float minValue, maxValue;
     
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
 
       if (!controller_->GetScene().HasLayer(LAYER_TEXTURE) ||
           controller_->GetScene().GetLayer(LAYER_TEXTURE).GetType() !=
@@ -3878,7 +3887,7 @@ public:
   void FlipX()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().FlipViewportX(
         lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
@@ -3888,7 +3897,7 @@ public:
   void FlipY()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().FlipViewportY(
         lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
@@ -3898,7 +3907,7 @@ public:
   void RotateLeft()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().RotateViewport(
         -PI / 2.0, lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
@@ -3908,7 +3917,7 @@ public:
   void RotateRight()
   {
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
       controller_->GetScene().RotateViewport(
         PI / 2.0, lock->GetCompositor().GetCanvasWidth(), lock->GetCompositor().GetCanvasHeight());
       lock->Invalidate();
@@ -3920,7 +3929,7 @@ public:
     inverted_ = !inverted_;
     
     {
-      std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
 
       if (controller_->GetScene().HasLayer(LAYER_TEXTURE) &&
           controller_->GetScene().GetLayer(LAYER_TEXTURE).GetType() ==
@@ -4129,7 +4138,7 @@ public:
 
   void FitForPrint()
   {
-    viewport_->FitForPrint();
+    GetViewport().FitForPrint();
   }
 
   void ScheduleFrameFocus(const std::string& sopInstanceUid,
@@ -4234,7 +4243,7 @@ public:
         StoneAnnotationsRegistry::GetInstance().Load(*stoneAnnotations_, instance.GetSopInstanceUid(), frame);
 
         {
-          std::unique_ptr<OrthancStone::IViewport::ILock> lock(viewport_->Lock());
+          std::unique_ptr<OrthancStone::IViewport::ILock> lock(controller_->GetViewport().Lock());
           stoneAnnotations_->Render(controller_->GetScene());
           lock->Invalidate();
         }

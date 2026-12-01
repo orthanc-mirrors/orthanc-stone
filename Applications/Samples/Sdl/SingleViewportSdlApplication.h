@@ -43,7 +43,6 @@ namespace OrthancStone
 
   private:
     boost::shared_ptr<IApplicationCore>    core_;
-    boost::shared_ptr<SdlViewport>         viewport_;
     boost::shared_ptr<ViewportController>  controller_;
     std::unique_ptr<ICoreStartup>          startup_;
 

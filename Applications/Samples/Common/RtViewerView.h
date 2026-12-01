@@ -91,11 +91,6 @@ namespace OrthancStone
                       boost::shared_ptr<DicomVolumeImage>                     doseVolume,
                       boost::shared_ptr<DicomStructureSetLoader>              rtstructLoader);
 
-    boost::shared_ptr<IViewport> GetViewport()
-    {
-      return viewport_;
-    }
-
     const boost::shared_ptr<ViewportController>& GetController() const
     {
       return controller_;
@@ -110,7 +105,7 @@ namespace OrthancStone
     void SetInfoDisplayMessage(const std::string& key,
                                const std::string& value);
     boost::shared_ptr<RtViewerApp> GetApp();
-    boost::shared_ptr<IViewport> CreateViewport(const std::string& canvasId);
+    IViewport* CreateViewport(const std::string& canvasId);
     void CleanupViewportEvents();
     void DisplayInfoText();
     void HideInfoText();
@@ -136,7 +131,6 @@ namespace OrthancStone
 
     int FLOATING_INFOTEXT_LAYER_ZINDEX;
     int FIXED_INFOTEXT_LAYER_ZINDEX;
-    boost::shared_ptr<IViewport> viewport_;
     boost::shared_ptr<ViewportController> controller_;
 
     int ctLayer_;

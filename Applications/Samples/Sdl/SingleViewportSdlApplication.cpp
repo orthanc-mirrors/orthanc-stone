@@ -33,6 +33,11 @@
 
 namespace OrthancStone
 {
+  static SdlViewport& GetSdlViewport(ViewportController& controller)
+  {
+    return dynamic_cast<SdlViewport&>(controller.GetViewport());
+  }
+
   void SingleViewportSdlApplication::RunInternal(const boost::shared_ptr<Context>& context)
   {
     assert(core_.get() != NULL);
@@ -65,7 +70,7 @@ namespace OrthancStone
           stop = true;
           break;
         }
-        else if (viewport_->IsRefreshEvent(event))
+        else if (GetSdlViewport(*controller_).IsRefreshEvent(event))
         {
           paint = true;
         }
@@ -75,7 +80,7 @@ namespace OrthancStone
                   event.window.event == SDL_WINDOWEVENT_SHOWN ||
                   event.window.event == SDL_WINDOWEVENT_EXPOSED))
         {
-          std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+          std::unique_ptr<IViewport::ILock> viewportLock(controller_->GetViewport().Lock());
           viewportLock->RefreshCanvasSize();
         }
         else if (event.type == SDL_TEXTINPUT)
@@ -87,7 +92,7 @@ namespace OrthancStone
           {
             if (s[0] == 'f')
             {
-              viewport_->ToggleMaximize();
+              GetSdlViewport(*controller_).ToggleMaximize();
             }
             else if (s[0] == 'q')
             {
@@ -128,7 +133,7 @@ namespace OrthancStone
                  event.type == SDL_MOUSEBUTTONUP)
         {
           PointerEvent p;
-          viewport_->GetPointerEvent(p, event, keyboardState, scancodeCount);
+          GetSdlViewport(*controller_).GetPointerEvent(p, event, keyboardState, scancodeCount);
 
           {
             // Lock to prevent oracle callbacks
@@ -160,7 +165,7 @@ namespace OrthancStone
         // Lock to prevent oracle callbacks
         std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-        viewport_->Paint(controller_->GetScene());
+        GetSdlViewport(*controller_).Paint(controller_->GetScene());
       }
 
       // Small delay to avoid using 100% of CPU
@@ -183,24 +188,25 @@ namespace OrthancStone
       throw Orthanc::OrthancException(Orthanc::ErrorCode_NullPointer);
     }
 
+    std::unique_ptr<IViewport> viewport;
     if (useOpenGL)
     {
-      viewport_.reset(new SdlOpenGLViewport(title, width, height));
+      viewport.reset(new SdlOpenGLViewport(title, width, height));
     }
     else
     {
-      viewport_.reset(new SdlCairoViewport(title, width, height));
+      viewport.reset(new SdlCairoViewport(title, width, height));
     }
-
-    controller_.reset(new ViewportController(viewport_));
 
     std::string font;
     Orthanc::EmbeddedResources::GetFileResource(font, Orthanc::EmbeddedResources::UBUNTU_FONT);
 
     {
-      std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+      std::unique_ptr<IViewport::ILock> viewportLock(viewport->Lock());
       viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
     }
+
+    controller_.reset(new ViewportController(viewport.release()));
   }
 
 

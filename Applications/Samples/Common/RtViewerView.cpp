@@ -70,8 +70,7 @@ namespace OrthancStone
     ctLayer_(0),
     canvasId_(canvasId)
   {
-    viewport_ = CreateViewport(canvasId);
-    controller_.reset(new ViewportController(viewport_));
+    controller_.reset(new ViewportController(CreateViewport(canvasId)));
     FLOATING_INFOTEXT_LAYER_ZINDEX = 6;
     FIXED_INFOTEXT_LAYER_ZINDEX = 7;
   }
@@ -96,7 +95,7 @@ namespace OrthancStone
 
   void RtViewerView::DisplayInfoText()
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
 
     Scene2D& scene = controller_->GetScene();
 
@@ -229,7 +228,7 @@ namespace OrthancStone
   {
     {
       // TODO Refactoring - Moving this lock down results in crash => is the environment mutex locked?
-      std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+      std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
 
       if (planes_.size() == 0)
       {
@@ -259,7 +258,7 @@ namespace OrthancStone
 
   void RtViewerView::PrepareViewport()
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
 
     /**
      * The method "RefreshCanvasSize()" must be used before the first
@@ -294,7 +293,7 @@ namespace OrthancStone
 
   void RtViewerView::RegisterMessages()
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
     OldRegister<ViewportController::SceneTransformChanged>(*controller_, &RtViewerView::OnSceneTransformChanged);
   }
 
@@ -329,7 +328,7 @@ namespace OrthancStone
   void RtViewerView::SetCtVolumeSlicer(const boost::shared_ptr<IVolumeSlicer>& volume,
                                        ILayerStyleConfigurator* style)
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
     Scene2D& scene = controller_->GetScene();
     int depth = scene.GetMaxDepth() + 1;
 
@@ -346,7 +345,7 @@ namespace OrthancStone
   void RtViewerView::SetDoseVolumeSlicer(const boost::shared_ptr<IVolumeSlicer>& volume,
                                          ILayerStyleConfigurator* style)
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
     Scene2D& scene = controller_->GetScene();
     int depth = scene.GetMaxDepth() + 1;
 
@@ -360,7 +359,7 @@ namespace OrthancStone
 
   void RtViewerView::SetStructureSet(const boost::shared_ptr<DicomStructureSetLoader>& volume)
   {
-    std::unique_ptr<IViewport::ILock> lock(viewport_->Lock());
+    std::unique_ptr<IViewport::ILock> lock(controller_->GetViewport().Lock());
     Scene2D& scene = controller_->GetScene();
     int depth = scene.GetMaxDepth() + 1;
 

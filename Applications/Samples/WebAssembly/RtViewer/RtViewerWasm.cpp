@@ -97,10 +97,9 @@ namespace OrthancStone
     return 1;
   }
   
-  boost::shared_ptr<IViewport> RtViewerView::CreateViewport(
-    const std::string& canvasId)
+  IViewport* RtViewerView::CreateViewport(const std::string& canvasId)
   {
-    boost::shared_ptr<IViewport> viewport = WebGLViewport::Create(canvasId, true, true);
+    std::unique_ptr<IViewport> viewport(WebGLViewport::Create(canvasId, true, true));
 
     void* userData = reinterpret_cast<void*>(this);
 
@@ -115,7 +114,7 @@ namespace OrthancStone
       &RtViewerView_Scroll,
       EM_CALLBACK_THREAD_CONTEXT_CALLING_THREAD);
 
-    return viewport;
+    return viewport.release();
   }
 
   void RtViewerView::CleanupViewportEvents()

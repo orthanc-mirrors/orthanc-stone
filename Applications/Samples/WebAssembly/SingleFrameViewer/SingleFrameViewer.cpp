@@ -148,7 +148,7 @@ namespace OrthancStone
     };
 
     boost::shared_ptr<IApplicationCore>     core_;
-    boost::shared_ptr<WebAssemblyViewport>  viewport_;
+    boost::shared_ptr<ViewportController>   controller_;
 
   public:
     SingleViewportWebAssemblyApplication(const Configuration& configuration,
@@ -167,34 +167,36 @@ namespace OrthancStone
     void Setup(const std::string& canvasId,
                bool useOpenGL)
     {
-      if (viewport_)
+      if (controller_)
       {
         throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
       }
       else
       {
+        std::unique_ptr<IViewport> viewport;
+
         if (useOpenGL)
         {
-          viewport_ = OrthancStone::WebGLViewport::Create(canvasId, true /* focusable */, true);
+          viewport.reset(OrthancStone::WebGLViewport::Create(canvasId, true /* focusable */, true));
         }
         else
         {
-          viewport_ = OrthancStone::WebAssemblyCairoViewport::Create(canvasId, true /* focusable */, true);
+          viewport.reset(OrthancStone::WebAssemblyCairoViewport::Create(canvasId, true /* focusable */, true));
         }
 
         std::string font;
         Orthanc::EmbeddedResources::GetFileResource(font, Orthanc::EmbeddedResources::UBUNTU_FONT);
 
         {
-          std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+          std::unique_ptr<IViewport::ILock> viewportLock(viewport->Lock());
           viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
         }
 
-        boost::shared_ptr<ViewportController> controller(new ViewportController(viewport_));
-        viewport_->AcquireController(new Controller(GetContext(), core_, controller));
+        controller_.reset(new ViewportController(viewport.release()));
+        dynamic_cast<WebAssemblyViewport&>(controller_->GetViewport()).AcquireController(new Controller(GetContext(), core_, controller_));
 
         std::vector< boost::shared_ptr<ViewportController> > controllers;
-        controllers.push_back(controller);
+        controllers.push_back(controller_);
         core_->CreateComponents(GetContext(), controllers);
       }
     }

@@ -193,7 +193,7 @@ namespace OrthancStone
       PointerEvent pointer;
       ConvertMouseEvent(pointer, *mouseEvent, compositor);
 
-      that->controller_->HandleMousePress(pointer, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+      that->controller_->HandleMousePress(pointer);
     }
 
     LOG(TRACE) << "Exiting: " << __func__;
@@ -346,7 +346,7 @@ namespace OrthancStone
       case EMSCRIPTEN_EVENT_TOUCHSTART:
         if (that->controller_)
         {
-          that->controller_->HandleMousePress(event, compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+          that->controller_->HandleMousePress(event);
         }
         break;
 

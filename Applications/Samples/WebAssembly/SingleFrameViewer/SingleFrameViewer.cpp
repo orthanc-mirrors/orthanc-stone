@@ -118,11 +118,9 @@ namespace OrthancStone
         controller_->GetScene().FitContent(canvasWidth, canvasHeight);
       }
 
-      virtual void HandleMousePress(const PointerEvent& event,
-                                    unsigned int canvasWidth,
-                                    unsigned int canvasHeight) ORTHANC_OVERRIDE
+      virtual void HandleMousePress(const PointerEvent& event) ORTHANC_OVERRIDE
       {
-        controller_->HandleMousePress(event, canvasWidth, canvasHeight);
+        controller_->HandleMousePress(event);
       }
 
       virtual void HandleMouseMove(const PointerEvent& event) ORTHANC_OVERRIDE

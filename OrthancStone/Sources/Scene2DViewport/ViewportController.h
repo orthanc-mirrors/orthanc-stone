@@ -136,9 +136,7 @@ namespace OrthancStone
 
 
     // Must be expressed in canvas coordinates
-    void HandleMousePress(const PointerEvent& event,
-                          unsigned int viewportWidth,
-                          unsigned int viewportHeight);
+    void HandleMousePress(const PointerEvent& event);
 
     // Must be expressed in canvas coordinates
     void HandleMouseMove(const PointerEvent& event);

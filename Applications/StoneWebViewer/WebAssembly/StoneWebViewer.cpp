@@ -2693,11 +2693,9 @@ private:
       controller_->GetScene().FitContent(canvasWidth, canvasHeight);
     }
 
-    virtual void HandleMousePress(const OrthancStone::PointerEvent& event,
-                                  unsigned int canvasWidth,
-                                  unsigned int canvasHeight) ORTHANC_OVERRIDE
+    virtual void HandleMousePress(const OrthancStone::PointerEvent& event) ORTHANC_OVERRIDE
     {
-      controller_->HandleMousePress(event, canvasWidth, canvasHeight);
+      controller_->HandleMousePress(event);
     }
 
     virtual void HandleMouseMove(const OrthancStone::PointerEvent& event) ORTHANC_OVERRIDE

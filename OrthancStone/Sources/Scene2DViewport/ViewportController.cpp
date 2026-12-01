@@ -184,9 +184,7 @@ namespace OrthancStone
   }
 
 
-  void ViewportController::HandleMousePress(const PointerEvent&   event,
-                                            unsigned int          viewportWidth,
-                                            unsigned int          viewportHeight)
+  void ViewportController::HandleMousePress(const PointerEvent& event)
   {
     if (activeTracker_)
     {
@@ -217,7 +215,10 @@ namespace OrthancStone
       if (interactor_.get() != NULL &&
           sharedViewport)
       {
-        activeTracker_.reset(interactor_->CreateTracker(GetScene(), event, viewportWidth, viewportHeight));
+        std::unique_ptr<IViewport::ILock> viewportLock(sharedViewport->Lock());
+        activeTracker_.reset(interactor_->CreateTracker(GetScene(), event,
+                                                        viewportLock->GetCompositor().GetCanvasWidth(),
+                                                        viewportLock->GetCompositor().GetCanvasHeight()));
       }
       else
       {

@@ -302,13 +302,8 @@ namespace OrthancStone
               switch (sdlEvent.type)
               {
                 case SDL_MOUSEBUTTONDOWN:
-                {
-                  std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
-                  view->GetController()->HandleMousePress(p,
-                                                          lock->GetCompositor().GetCanvasWidth(),
-                                                          lock->GetCompositor().GetCanvasHeight());
+                  view->GetController()->HandleMousePress(p);
                   break;
-                }
 
                 case SDL_MOUSEMOTION:
                   view->GetController()->HandleMouseMove(p);

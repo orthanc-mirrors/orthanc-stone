@@ -61,9 +61,7 @@ namespace OrthancStone
       virtual void FitContent(unsigned int canvasWidth,
                               unsigned int canvasHeight) = 0;
 
-      virtual void HandleMousePress(const PointerEvent& event,
-                                    unsigned int canvasWidth,
-                                    unsigned int canvasHeight) = 0;
+      virtual void HandleMousePress(const PointerEvent& event) = 0;
 
       virtual void HandleMouseMove(const PointerEvent& event) = 0;
 

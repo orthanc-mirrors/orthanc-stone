@@ -96,15 +96,6 @@ namespace OrthancStone
     */
     void ResetMeasuringToolsHighlight();
 
-    /**
-    With this method, the object takes ownership of the supplied tracker and
-    updates it according to user interaction
-    */
-    void AcquireActiveTracker(const boost::shared_ptr<IFlexiblePointerTracker>& tracker)
-    {
-      activeTracker_ = tracker;
-    }
-
     /** Forwarded to the underlying scene, and broadcasted to the observers */
     void SetSceneToCanvasTransform(const AffineTransform2D& transform);
 
@@ -179,11 +170,6 @@ namespace OrthancStone
     */
     void SetUndoStack(const boost::shared_ptr<UndoStack>& undoStackW);
 
-    bool HasActiveTracker() const
-    {
-      return activeTracker_.get() != NULL;
-    }
-
     void InvalidateViewport();
 
     void FitContent();
@@ -207,7 +193,7 @@ namespace OrthancStone
     std::unique_ptr<IViewport>                    viewport_;
     boost::shared_ptr<UndoStack>                  undoStackW_;  // Global stack, possibly shared by all viewports
     std::vector<boost::shared_ptr<MeasureTool> >  measureTools_;  // TODO Refactoring - Make this a std::set?
-    boost::shared_ptr<IFlexiblePointerTracker>    activeTracker_;  // TODO Refactoring - Couldn't this be a "std::unique_ptr"?
+    std::unique_ptr<IFlexiblePointerTracker>      activeTracker_;
     std::unique_ptr<IViewportInteractor>          interactor_;
   };
 }

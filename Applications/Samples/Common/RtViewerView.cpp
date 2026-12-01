@@ -268,16 +268,18 @@ namespace OrthancStone
      **/
     lock->RefreshCanvasSize();
     
-    ICompositor& compositor = lock->GetCompositor();
-
     // False means we do NOT let a hi-DPI aware desktop managedr treat this as a legacy application that requires
     // scaling.
-    controller_->FitContent(compositor.GetCanvasWidth(), compositor.GetCanvasHeight());
+    controller_->FitContent();
 
-    std::string ttf;
-    Orthanc::EmbeddedResources::GetFileResource(ttf, Orthanc::EmbeddedResources::UBUNTU_FONT);
-    compositor.SetFont(0, ttf, FONT_SIZE_0, Orthanc::Encoding_Latin1);
-    compositor.SetFont(1, ttf, FONT_SIZE_1, Orthanc::Encoding_Latin1);
+    {
+      ICompositor& compositor = lock->GetCompositor();
+
+      std::string ttf;
+      Orthanc::EmbeddedResources::GetFileResource(ttf, Orthanc::EmbeddedResources::UBUNTU_FONT);
+      compositor.SetFont(0, ttf, FONT_SIZE_0, Orthanc::Encoding_Latin1);
+      compositor.SetFont(1, ttf, FONT_SIZE_1, Orthanc::Encoding_Latin1);
+    }
   }
 
   void RtViewerView::SetInfoDisplayMessage(const std::string& key,

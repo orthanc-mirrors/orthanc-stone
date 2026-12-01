@@ -129,13 +129,6 @@ namespace OrthancStone
     BroadcastMessage(SceneTransformChanged(*this));
   }
 
-  void ViewportController::FitContent(unsigned int viewportWidth,
-                                      unsigned int viewportHeight)
-  {
-    scene_->FitContent(viewportWidth, viewportHeight);
-
-    BroadcastMessage(SceneTransformChanged(*this));
-  }
 
   void ViewportController::AddMeasureTool(
     boost::shared_ptr<MeasureTool> measureTool)

@@ -114,6 +114,7 @@ namespace OrthancStone
 
       virtual void FitContent(ICompositor& compositor) ORTHANC_OVERRIDE
       {
+        // TODO Refactoring - Relocking here
         compositor.FitContent(controller_->GetScene());
       }
 

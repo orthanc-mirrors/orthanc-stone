@@ -31,15 +31,19 @@
 
 namespace OrthancStone
 {
+  class DicomStructureSetLoader;
+  ORTHANC_STONE_DEFINE_ORIGIN_MESSAGE(__FILE__, __LINE__, DicomStructureSetReady, DicomStructureSetLoader);
+  ORTHANC_STONE_DEFINE_ORIGIN_MESSAGE(__FILE__, __LINE__, DicomStructureSetUpdated, DicomStructureSetLoader);
+
   class DicomStructureSetLoader :
     public LoaderStateMachine,
     public IVolumeSlicer,
-    public Old::IObservable
+    public Old::IObservable,
+    public New::IObservable,
+    public New::TypedObservable<DicomStructureSetReady>,
+    public New::TypedObservable<DicomStructureSetUpdated>
   {
   public:
-    ORTHANC_STONE_DEFINE_ORIGIN_MESSAGE(__FILE__, __LINE__, StructuresReady, DicomStructureSetLoader);
-    ORTHANC_STONE_DEFINE_ORIGIN_MESSAGE(__FILE__, __LINE__, StructuresUpdated, DicomStructureSetLoader);
-
     /**
     
     Once the structure set has been loaded (the LoadStructure state), we need to fill it with geometry information

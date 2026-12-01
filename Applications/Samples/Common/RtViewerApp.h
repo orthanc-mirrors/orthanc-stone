@@ -108,8 +108,8 @@ namespace OrthancStone
     // TODO: wire this
     void HandleCTContentUpdated(const DicomVolumeImage::ContentUpdatedMessage& message);
     void HandleDoseLoaded(const DicomVolumeImage::ContentUpdatedMessage& message);
-    void HandleStructuresReady(const DicomStructureSetLoader::StructuresReady& message);
-    void HandleStructuresUpdated(const DicomStructureSetLoader::StructuresUpdated& message);
+    void HandleStructuresReady(const DicomStructureSetReady& message);
+    void HandleStructuresUpdated(const DicomStructureSetUpdated& message);
 
 
   private:

@@ -49,7 +49,7 @@ namespace OrthancStone
     std::unique_ptr<ICoreStartup>                         startup_;
     WindowIdToControllerIndex                             windowIdToControllerIndex_;
 
-    ViewportController& GetControllerFromWindowId(uint32_t windowId) const;
+    ViewportController* LookupControllerFromWindowId(uint32_t windowId) const;
 
     // Return "false" if the application must be stopped
     bool ProcessEvent(const boost::shared_ptr<Context>& context,

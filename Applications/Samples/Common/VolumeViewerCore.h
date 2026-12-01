@@ -47,7 +47,6 @@ namespace OrthancStone
     boost::shared_ptr<DicomVolumeImage>                      volume_;
     boost::shared_ptr<OrthancSeriesVolumeProgressiveLoader>  seriesLoader_;
     boost::shared_ptr<OrthancMultiframeVolumeLoader>         instanceLoader_;
-    boost::shared_ptr<IVolumeSlicer>                         slicer_;
     std::unique_ptr<VolumeSceneLayerSource>                  source_;
 
     void Invalidate();

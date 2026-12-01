@@ -152,10 +152,10 @@ namespace OrthancStone
     OldRegister<DicomVolumeImage::ContentUpdatedMessage>
       (*doseLoader_, &RtViewerApp::HandleDoseLoaded);
 
-    OldRegister<DicomStructureSetLoader::StructuresReady>
+    OldRegister<DicomStructureSetReady>
       (*rtstructLoader_, &RtViewerApp::HandleStructuresReady);
 
-    OldRegister<DicomStructureSetLoader::StructuresUpdated>
+    OldRegister<DicomStructureSetUpdated>
       (*rtstructLoader_, &RtViewerApp::HandleStructuresUpdated);
   }
 
@@ -231,12 +231,12 @@ namespace OrthancStone
     UpdateLayersInAllViews();
   }
 
-  void RtViewerApp::HandleStructuresReady(const DicomStructureSetLoader::StructuresReady& message)
+  void RtViewerApp::HandleStructuresReady(const DicomStructureSetReady& message)
   {
     UpdateLayersInAllViews();
   }
 
-  void RtViewerApp::HandleStructuresUpdated(const DicomStructureSetLoader::StructuresUpdated& message)
+  void RtViewerApp::HandleStructuresUpdated(const DicomStructureSetUpdated& message)
   {
     UpdateLayersInAllViews();
   }

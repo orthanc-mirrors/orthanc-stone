@@ -131,6 +131,21 @@ endif()
 target_link_libraries(SdlVolumeViewer OrthancStone ${DCMTK_LIBRARIES})
 
 #############################
+project(SdlRtViewer)
+
+add_executable(SdlRtViewer
+  ../Common/RtViewerCore.cpp
+  SdlRtViewer.cpp
+  SdlStoneApplication.cpp
+  )
+
+if (COMMAND DefineSourceBasenameForTarget)
+  DefineSourceBasenameForTarget(SdlRtViewer)
+endif()
+
+target_link_libraries(SdlRtViewer OrthancStone ${DCMTK_LIBRARIES})
+
+#############################
 project(UnitTests)
 
 add_executable(UnitTests

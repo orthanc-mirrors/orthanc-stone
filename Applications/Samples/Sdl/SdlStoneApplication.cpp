@@ -39,19 +39,19 @@ namespace OrthancStone
   }
 
 
-  ViewportController& SdlStoneApplication::GetControllerFromWindowId(uint32_t windowId) const
+  ViewportController* SdlStoneApplication::LookupControllerFromWindowId(uint32_t windowId) const
   {
     WindowIdToControllerIndex::const_iterator found = windowIdToControllerIndex_.find(windowId);
 
     if (found == windowIdToControllerIndex_.end())
     {
-      throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
+      return NULL;
     }
     else
     {
       assert(found->second < controllers_.size());
       assert(controllers_[found->second]);
-      return *controllers_[found->second];
+      return controllers_[found->second].get();
     }
   }
 
@@ -65,14 +65,22 @@ namespace OrthancStone
          event.window.event == SDL_WINDOWEVENT_SHOWN ||
          event.window.event == SDL_WINDOWEVENT_EXPOSED))
     {
-      ViewportController& controller = GetControllerFromWindowId(event.window.windowID);
+      ViewportController* controller = LookupControllerFromWindowId(event.window.windowID);
+      if (controller == NULL)
+      {
+        return true;
+      }
 
-      std::unique_ptr<IViewport::ILock> viewportLock(controller.GetViewport().Lock());
+      std::unique_ptr<IViewport::ILock> viewportLock(controller->GetViewport().Lock());
       viewportLock->RefreshCanvasSize();
     }
     else if (event.type == SDL_TEXTINPUT)
     {
-      ViewportController& controller = GetControllerFromWindowId(event.text.windowID);
+      ViewportController* controller = LookupControllerFromWindowId(event.text.windowID);
+      if (controller == NULL)
+      {
+        return true;
+      }
 
       std::string s(event.text.text);
       if (s.size() == 1 &&
@@ -81,7 +89,7 @@ namespace OrthancStone
       {
         if (s[0] == 'f')
         {
-          GetSdlViewport(controller).ToggleMaximize();
+          GetSdlViewport(*controller).ToggleMaximize();
         }
         else if (s[0] == 'q')
         {
@@ -92,54 +100,62 @@ namespace OrthancStone
           // Lock to prevent oracle callbacks
           std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-          core_->HandleKeyDown(*environmentLock, controller, s[0]);
+          core_->HandleKeyDown(*environmentLock, *controller, s[0]);
         }
       }
     }
     else if (event.type == SDL_MOUSEWHEEL)
     {
+      ViewportController* controller = LookupControllerFromWindowId(event.wheel.windowID);
+      if (controller == NULL)
+      {
+        return true;
+      }
+
+      const KeyboardModifiers modifiers = GetSdlViewport(*controller).GetKeyboardModifiers();
+      const bool fast = (modifiers & KeyboardModifiers_Control);  // Speed up scrolling if CTRL is down
+
       // Lock to prevent oracle callbacks
       std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
-
-      ViewportController& controller = GetControllerFromWindowId(event.wheel.windowID);
-
-      const KeyboardModifiers modifiers = GetSdlViewport(controller).GetKeyboardModifiers();
-      const bool fast = (modifiers & KeyboardModifiers_Control);  // Speed up scrolling if CTRL is down
 
       // Note that MouseWheelDirection is reversed wrt. WebAssembly
       if (event.wheel.y > 0)
       {
-        core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Up, fast);
+        core_->HandleMouseWheel(*environmentLock, *controller, MouseWheelDirection_Up, fast);
       }
       else if (event.wheel.y < 0)
       {
-        core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Down, fast);
+        core_->HandleMouseWheel(*environmentLock, *controller, MouseWheelDirection_Down, fast);
       }
     }
     else if (event.type == SDL_MOUSEBUTTONDOWN ||
              event.type == SDL_MOUSEMOTION ||
              event.type == SDL_MOUSEBUTTONUP)
     {
-      // Lock to prevent oracle callbacks
-      std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
-
-      ViewportController& controller = GetControllerFromWindowId(event.button.windowID);
+      ViewportController* controller = LookupControllerFromWindowId(event.button.windowID);
+      if (controller == NULL)
+      {
+        return true;
+      }
 
       PointerEvent p;
-      GetSdlViewport(controller).GetPointerEvent(p, event);
+      GetSdlViewport(*controller).GetPointerEvent(p, event);
+
+      // Lock to prevent oracle callbacks
+      std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
       switch (event.type)
       {
         case SDL_MOUSEBUTTONDOWN:
-          controller.HandleMousePress(p);
+          controller->HandleMousePress(p);
           break;
 
         case SDL_MOUSEMOTION:
-          controller.HandleMouseMove(p);
+          controller->HandleMouseMove(p);
           break;
 
         case SDL_MOUSEBUTTONUP:
-          controller.HandleMouseRelease(p);
+          controller->HandleMouseRelease(p);
           break;
 
         default:

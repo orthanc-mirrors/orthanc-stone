@@ -28,7 +28,6 @@
 #include <boost/program_options.hpp>
 
 
-
 namespace OrthancStone
 {
   class Startup : public SdlStoneApplication::ICoreStartup

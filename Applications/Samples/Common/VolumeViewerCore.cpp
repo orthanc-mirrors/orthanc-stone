@@ -99,8 +99,9 @@ namespace OrthancStone
     controller_ = controllers[0];
 
     volume_.reset(new DicomVolumeImage);
-    slicer_.reset(new DicomVolumeImageMPRSlicer(volume_));
-    source_.reset(new VolumeSceneLayerSource(0, slicer_));
+
+    boost::shared_ptr<IVolumeSlicer> slicer(new DicomVolumeImageMPRSlicer(volume_));
+    source_.reset(new VolumeSceneLayerSource(0, slicer));
 
     std::unique_ptr<GrayscaleStyleConfigurator> style(new GrayscaleStyleConfigurator);
     style->SetLinearInterpolation(true);
@@ -148,7 +149,7 @@ namespace OrthancStone
                                           MouseWheelDirection direction,
                                           bool fast)
   {
-    int delta;
+    int delta = 0;
 
     switch (direction)
     {

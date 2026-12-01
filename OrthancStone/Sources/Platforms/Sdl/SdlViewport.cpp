@@ -82,6 +82,92 @@ namespace OrthancStone
   }
 
 
+  KeyboardModifiers SdlViewport::GetKeyboardModifiers(const uint8_t* keyboardState,
+                                                      const int scancodeCount)
+  {
+    int result = KeyboardModifiers_None;
+
+    if (keyboardState != NULL)
+    {
+      if (SDL_SCANCODE_LSHIFT < scancodeCount &&
+          keyboardState[SDL_SCANCODE_LSHIFT])
+      {
+        result |= KeyboardModifiers_Shift;
+      }
+
+      if (SDL_SCANCODE_RSHIFT < scancodeCount &&
+          keyboardState[SDL_SCANCODE_RSHIFT])
+      {
+        result |= KeyboardModifiers_Shift;
+      }
+
+      if (SDL_SCANCODE_LCTRL < scancodeCount &&
+          keyboardState[SDL_SCANCODE_LCTRL])
+      {
+        result |= KeyboardModifiers_Control;
+      }
+
+      if (SDL_SCANCODE_RCTRL < scancodeCount &&
+          keyboardState[SDL_SCANCODE_RCTRL])
+      {
+        result |= KeyboardModifiers_Control;
+      }
+
+      if (SDL_SCANCODE_LALT < scancodeCount &&
+          keyboardState[SDL_SCANCODE_LALT])
+      {
+        result |= KeyboardModifiers_Alt;
+      }
+
+      if (SDL_SCANCODE_RALT < scancodeCount &&
+          keyboardState[SDL_SCANCODE_RALT])
+      {
+        result |= KeyboardModifiers_Alt;
+      }
+    }
+
+    return static_cast<KeyboardModifiers>(result);
+  }
+
+
+  void SdlViewport::GetPointerEvent(PointerEvent& p,
+                                    SDL_Event event,
+                                    const uint8_t* keyboardState,
+                                    const int scancodeCount)
+  {
+    {
+      SdlLock lock(*this);
+      p.AddPosition(ICompositor::GetPixelCenterCoordinates(event.button.x, event.button.y,
+                                                           compositor_->GetCanvasWidth(), compositor_->GetCanvasHeight()));
+    }
+
+    KeyboardModifiers modifiers = GetKeyboardModifiers(keyboardState, scancodeCount);
+
+    switch (event.button.button)
+    {
+      case SDL_BUTTON_LEFT:
+        p.SetMouseButton(MouseButton_Left);
+        break;
+
+      case SDL_BUTTON_RIGHT:
+        p.SetMouseButton(MouseButton_Right);
+        break;
+
+      case SDL_BUTTON_MIDDLE:
+        p.SetMouseButton(MouseButton_Middle);
+        break;
+
+      default:
+        p.SetMouseButton(MouseButton_None);
+        break;
+    }
+
+    p.SetAltModifier( (modifiers & KeyboardModifiers_Alt) != 0);
+    p.SetControlModifier( (modifiers & KeyboardModifiers_Control) != 0);
+    p.SetShiftModifier( (modifiers & KeyboardModifiers_Shift) != 0);
+  }
+
+
 #if ORTHANC_ENABLE_OPENGL == 1
   SdlOpenGLViewport::SdlOpenGLViewport(const std::string& title,
                                        unsigned int width,

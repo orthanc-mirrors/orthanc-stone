@@ -22,13 +22,12 @@
 #include "../../Common/RtViewerApp.h"
 #include "../../Common/RtViewerView.h"
 #include "../../Common/SampleHelpers.h"
-#include "../SdlHelpers.h"
 
 #include <EmbeddedResources.h>
 
 // Stone of Orthanc includes
 #include "../../../../OrthancStone/Sources/OpenGL/OpenGLIncludes.h"
-#include "../../../../OrthancStone/Sources/Platforms/Sdl/SdlOpenGLContext.h"
+#include "../../../../OrthancStone/Sources/Platforms/Sdl/SdlViewport.h"
 #include "../../../../OrthancStone/Sources/StoneApplication.h"
 #include "../../../../OrthancStone/Sources/StoneException.h"
 #include "../../../../OrthancStone/Sources/StoneInitialization.h"
@@ -297,18 +296,19 @@ namespace OrthancStone
           {
             if (view)
             {
-              std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
               PointerEvent p;
-              OrthancStoneHelpers::GetPointerEvent(p, lock->GetCompositor(),
-                                                   sdlEvent, keyboardState, scancodeCount);
+              dynamic_cast<OrthancStone::SdlViewport&>(*view->GetViewport()).GetPointerEvent(p, sdlEvent, keyboardState, scancodeCount);
 
               switch (sdlEvent.type)
               {
                 case SDL_MOUSEBUTTONDOWN:
+                {
+                  std::unique_ptr<IViewport::ILock> lock(view->GetViewport()->Lock());
                   view->GetController()->HandleMousePress(p,
                                                           lock->GetCompositor().GetCanvasWidth(),
                                                           lock->GetCompositor().GetCanvasHeight());
                   break;
+                }
 
                 case SDL_MOUSEMOTION:
                   view->GetController()->HandleMouseMove(p);

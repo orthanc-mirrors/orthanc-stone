@@ -25,9 +25,10 @@
 #include "../../../OrthancStone/Sources/Scene2DViewport/ViewportController.h"
 #include "../../../OrthancStone/Sources/StoneException.h"
 #include "../Common/SampleHelpers.h"
-#include "SdlHelpers.h"
 
 #include <EmbeddedResources.h>  // For Orthanc::EmbeddedResources::UBUNTU_FONT
+
+#include <SDL2/SDL_timer.h>
 
 
 namespace OrthancStone
@@ -127,12 +128,7 @@ namespace OrthancStone
                  event.type == SDL_MOUSEBUTTONUP)
         {
           PointerEvent p;
-          unsigned int canvasWidth, canvasHeight;
-
-          std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
-          canvasWidth = viewportLock->GetCompositor().GetCanvasWidth();
-          canvasHeight = viewportLock->GetCompositor().GetCanvasHeight();
-          OrthancStoneHelpers::GetPointerEvent(p, viewportLock->GetCompositor(), event, keyboardState, scancodeCount);
+          viewport_->GetPointerEvent(p, event, keyboardState, scancodeCount);
 
           {
             // Lock to prevent oracle callbacks
@@ -141,8 +137,12 @@ namespace OrthancStone
             switch (event.type)
             {
             case SDL_MOUSEBUTTONDOWN:
-              controller_->HandleMousePress(p, canvasWidth, canvasHeight);
+            {
+              std::unique_ptr<IViewport::ILock> viewportLock(viewport_->Lock());
+              controller_->HandleMousePress(p, viewportLock->GetCompositor().GetCanvasWidth(),
+                                            viewportLock->GetCompositor().GetCanvasHeight());
               break;
+            }
 
             case SDL_MOUSEMOTION:
               controller_->HandleMouseMove(p);

@@ -36,6 +36,7 @@
 
 #include "SdlOpenGLContext.h"
 #include "../../Scene2D/CairoCompositor.h"
+#include "../../Scene2D/PointerEvent.h"
 #include "../../Viewport/IViewport.h"
 
 #if ORTHANC_ENABLE_OPENGL == 1
@@ -116,6 +117,14 @@ namespace OrthancStone
 
     // Must be invoked from the main SDL thread
     virtual void Paint(const Scene2D& scene) = 0;
+
+    static KeyboardModifiers GetKeyboardModifiers(const uint8_t* keyboardState,
+                                                  const int scancodeCount);
+
+    void GetPointerEvent(PointerEvent& p,
+                         SDL_Event event,
+                         const uint8_t* keyboardState,
+                         const int scancodeCount);
   };
 
 

@@ -296,8 +296,11 @@ namespace OrthancStone
           {
             if (view)
             {
+              SdlViewport& viewport = dynamic_cast<OrthancStone::SdlViewport&>(view->GetController()->GetViewport());
+              KeyboardModifiers modifiers = viewport.GetKeyboardModifiers(keyboardState, scancodeCount);
+
               PointerEvent p;
-              dynamic_cast<OrthancStone::SdlViewport&>(view->GetController()->GetViewport()).GetPointerEvent(p, sdlEvent, keyboardState, scancodeCount);
+              viewport.GetPointerEvent(p, sdlEvent, modifiers);
 
               switch (sdlEvent.type)
               {

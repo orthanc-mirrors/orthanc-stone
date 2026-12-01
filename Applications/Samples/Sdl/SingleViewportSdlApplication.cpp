@@ -128,8 +128,12 @@ namespace OrthancStone
                  event.type == SDL_MOUSEMOTION ||
                  event.type == SDL_MOUSEBUTTONUP)
         {
+          SdlViewport& viewport = dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport());
+
+          KeyboardModifiers modifiers = viewport.GetKeyboardModifiers(keyboardState, scancodeCount);
+
           PointerEvent p;
-          dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetPointerEvent(p, event, keyboardState, scancodeCount);
+          viewport.GetPointerEvent(p, event, modifiers);
 
           {
             // Lock to prevent oracle callbacks

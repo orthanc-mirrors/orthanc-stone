@@ -132,16 +132,13 @@ namespace OrthancStone
 
   void SdlViewport::GetPointerEvent(PointerEvent& p,
                                     SDL_Event event,
-                                    const uint8_t* keyboardState,
-                                    const int scancodeCount)
+                                    KeyboardModifiers modifiers)
   {
     {
       SdlLock lock(*this);
       p.AddPosition(ICompositor::GetPixelCenterCoordinates(event.button.x, event.button.y,
                                                            compositor_->GetCanvasWidth(), compositor_->GetCanvasHeight()));
     }
-
-    KeyboardModifiers modifiers = GetKeyboardModifiers(keyboardState, scancodeCount);
 
     switch (event.button.button)
     {

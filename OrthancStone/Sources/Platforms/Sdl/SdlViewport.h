@@ -123,8 +123,7 @@ namespace OrthancStone
 
     void GetPointerEvent(PointerEvent& p,
                          SDL_Event event,
-                         const uint8_t* keyboardState,
-                         const int scancodeCount);
+                         KeyboardModifiers modifiers);
   };
 
 

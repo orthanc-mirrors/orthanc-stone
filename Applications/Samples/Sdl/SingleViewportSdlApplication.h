@@ -42,9 +42,18 @@ namespace OrthancStone
     };
 
   private:
+    typedef std::map<uint32_t, size_t>  WindowIdToControllerIndex;
+
     boost::shared_ptr<IApplicationCore>                   core_;
     std::vector< boost::shared_ptr<ViewportController> >  controllers_;
     std::unique_ptr<ICoreStartup>                         startup_;
+    WindowIdToControllerIndex                             windowIdToControllerIndex_;
+
+    ViewportController& GetControllerFromWindowId(uint32_t windowId) const;
+
+    // Return "false" if the application must be stopped
+    bool ProcessEvent(const boost::shared_ptr<Context>& context,
+                      const SDL_Event& event) const;
 
   protected:
     void RunInternal(const boost::shared_ptr<Context>& context);

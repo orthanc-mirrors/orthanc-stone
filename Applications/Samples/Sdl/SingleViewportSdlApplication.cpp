@@ -33,15 +33,127 @@
 
 namespace OrthancStone
 {
+  static SdlViewport& GetSdlViewport(const ViewportController& controller)
+  {
+    return dynamic_cast<SdlViewport&>(controller.GetViewport());
+  }
+
+
+  ViewportController& SingleViewportSdlApplication::GetControllerFromWindowId(uint32_t windowId) const
+  {
+    WindowIdToControllerIndex::const_iterator found = windowIdToControllerIndex_.find(windowId);
+
+    if (found == windowIdToControllerIndex_.end())
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
+    }
+    else
+    {
+      assert(found->second < controllers_.size());
+      assert(controllers_[found->second]);
+      return *controllers_[found->second];
+    }
+  }
+
+
+  bool SingleViewportSdlApplication::ProcessEvent(const boost::shared_ptr<Context>& context,
+                                                  const SDL_Event& event) const
+  {
+    if (event.type == SDL_WINDOWEVENT &&
+        (event.window.event == SDL_WINDOWEVENT_RESIZED ||
+         event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+         event.window.event == SDL_WINDOWEVENT_SHOWN ||
+         event.window.event == SDL_WINDOWEVENT_EXPOSED))
+    {
+      ViewportController& controller = GetControllerFromWindowId(event.window.windowID);
+
+      std::unique_ptr<IViewport::ILock> viewportLock(controller.GetViewport().Lock());
+      viewportLock->RefreshCanvasSize();
+    }
+    else if (event.type == SDL_TEXTINPUT)
+    {
+      ViewportController& controller = GetControllerFromWindowId(event.text.windowID);
+
+      std::string s(event.text.text);
+      if (s.size() == 1 &&
+          s[0] >= 32 &&
+          s[0] <= 126)
+      {
+        if (s[0] == 'f')
+        {
+          GetSdlViewport(controller).ToggleMaximize();
+        }
+        else if (s[0] == 'q')
+        {
+          return false;  // Stop application
+        }
+        else
+        {
+          // Lock to prevent oracle callbacks
+          std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
+
+          core_->HandleKeyDown(*environmentLock, controller, s[0]);
+        }
+      }
+    }
+    else if (event.type == SDL_MOUSEWHEEL)
+    {
+      // Lock to prevent oracle callbacks
+      std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
+
+      ViewportController& controller = GetControllerFromWindowId(event.wheel.windowID);
+
+      const KeyboardModifiers modifiers = GetSdlViewport(controller).GetKeyboardModifiers();
+      const bool fast = (modifiers & KeyboardModifiers_Control);  // Speed up scrolling if CTRL is down
+
+      // Note that MouseWheelDirection is reversed wrt. WebAssembly
+      if (event.wheel.y > 0)
+      {
+        core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Up, fast);
+      }
+      else if (event.wheel.y < 0)
+      {
+        core_->HandleMouseWheel(*environmentLock, controller, MouseWheelDirection_Down, fast);
+      }
+    }
+    else if (event.type == SDL_MOUSEBUTTONDOWN ||
+             event.type == SDL_MOUSEMOTION ||
+             event.type == SDL_MOUSEBUTTONUP)
+    {
+      // Lock to prevent oracle callbacks
+      std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
+
+      ViewportController& controller = GetControllerFromWindowId(event.button.windowID);
+
+      PointerEvent p;
+      GetSdlViewport(controller).GetPointerEvent(p, event);
+
+      switch (event.type)
+      {
+        case SDL_MOUSEBUTTONDOWN:
+          controller.HandleMousePress(p);
+          break;
+
+        case SDL_MOUSEMOTION:
+          controller.HandleMouseMove(p);
+          break;
+
+        case SDL_MOUSEBUTTONUP:
+          controller.HandleMouseRelease(p);
+          break;
+
+        default:
+          throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
+      }
+    }
+
+    return true;  // Continue application
+  }
+
+
   void SingleViewportSdlApplication::RunInternal(const boost::shared_ptr<Context>& context)
   {
     assert(core_.get() != NULL);
-
-    if (controllers_.size() != 1)
-    {
-      throw Orthanc::OrthancException(Orthanc::ErrorCode_BadSequenceOfCalls);
-    }
-
     core_->CreateComponents(context, controllers_);
 
     if (startup_.get() != NULL)
@@ -53,7 +165,7 @@ namespace OrthancStone
     bool stop = false;
     while (!stop)
     {
-      bool paint = false;
+      std::set<size_t> repaint;
       SDL_Event event;
 
       while (SDL_PollEvent(&event))
@@ -63,99 +175,36 @@ namespace OrthancStone
           stop = true;
           break;
         }
-        else if (dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).IsRefreshEvent(event))
+        else
         {
-          paint = true;
-        }
-        else if (event.type == SDL_WINDOWEVENT &&
-                 (event.window.event == SDL_WINDOWEVENT_RESIZED ||
-                  event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
-                  event.window.event == SDL_WINDOWEVENT_SHOWN ||
-                  event.window.event == SDL_WINDOWEVENT_EXPOSED))
-        {
-          std::unique_ptr<IViewport::ILock> viewportLock(controllers_[0]->GetViewport().Lock());
-          viewportLock->RefreshCanvasSize();
-        }
-        else if (event.type == SDL_TEXTINPUT)
-        {
-          std::string s(event.text.text);
-          if (s.size() == 1 &&
-              s[0] >= 32 &&
-              s[0] <= 126)
+          bool isRepaint = false;
+          for (size_t i = 0; i < controllers_.size(); ++i)
           {
-            if (s[0] == 'f')
+            if (GetSdlViewport(*controllers_[i]).IsRefreshEvent(event))
             {
-              dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).ToggleMaximize();
-            }
-            else if (s[0] == 'q')
-            {
-              stop = true;
-            }
-            else
-            {
-              // Lock to prevent oracle callbacks
-              std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
-
-              core_->HandleKeyDown(*environmentLock, *controllers_[0], s[0]);
+              repaint.insert(i);
+              isRepaint = true;
+              break;
             }
           }
-        }
-        else if (event.type == SDL_MOUSEWHEEL)
-        {
-          const KeyboardModifiers modifiers = dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetKeyboardModifiers();
-          const bool fast = (modifiers & KeyboardModifiers_Control);  // Speed up scrolling if CTRL is down
 
-          // Lock to prevent oracle callbacks
-          std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
-
-          // Note that MouseWheelDirection is reversed wrt. WebAssembly
-          if (event.wheel.y > 0)
+          if (!isRepaint)
           {
-            core_->HandleMouseWheel(*environmentLock, *controllers_[0], MouseWheelDirection_Up, fast);
-          }
-          else if (event.wheel.y < 0)
-          {
-            core_->HandleMouseWheel(*environmentLock, *controllers_[0], MouseWheelDirection_Down, fast);
-          }
-        }
-        else if (event.type == SDL_MOUSEBUTTONDOWN ||
-                 event.type == SDL_MOUSEMOTION ||
-                 event.type == SDL_MOUSEBUTTONUP)
-        {
-          PointerEvent p;
-          dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).GetPointerEvent(p, event);
-
-          {
-            // Lock to prevent oracle callbacks
-            std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
-
-            switch (event.type)
-            {
-            case SDL_MOUSEBUTTONDOWN:
-              controllers_[0]->HandleMousePress(p);
-              break;
-
-            case SDL_MOUSEMOTION:
-              controllers_[0]->HandleMouseMove(p);
-              break;
-
-            case SDL_MOUSEBUTTONUP:
-              controllers_[0]->HandleMouseRelease(p);
-              break;
-
-            default:
-              throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
-            }
+            stop = !ProcessEvent(context, event);
           }
         }
       }
 
-      if (paint)
+      if (!repaint.empty())
       {
         // Lock to prevent oracle callbacks
         std::unique_ptr<IEnvironment::ILock> environmentLock(context->GetEnvironment().AcquireLock());
 
-        dynamic_cast<SdlViewport&>(controllers_[0]->GetViewport()).Paint(controllers_[0]->GetScene());
+        for (std::set<size_t>::const_iterator it = repaint.begin(); it != repaint.end(); ++it)
+        {
+          ViewportController& controller = *controllers_[*it];
+          GetSdlViewport(controller).Paint(controller.GetScene());
+        }
       }
 
       // Small delay to avoid using 100% of CPU
@@ -181,7 +230,7 @@ namespace OrthancStone
                                                 unsigned int height,
                                                 bool useOpenGL)
   {
-    std::unique_ptr<IViewport> viewport;
+    std::unique_ptr<SdlViewport> viewport;
     if (useOpenGL)
     {
       viewport.reset(new SdlOpenGLViewport(title, width, height));
@@ -197,6 +246,16 @@ namespace OrthancStone
     {
       std::unique_ptr<IViewport::ILock> viewportLock(viewport->Lock());
       viewportLock->GetCompositor().SetFont(0, font, 16, Orthanc::Encoding_Latin1);
+    }
+
+    const uint32_t windowId = viewport->GetWindowId();
+    if (windowIdToControllerIndex_.find(windowId) != windowIdToControllerIndex_.end())
+    {
+      throw Orthanc::OrthancException(Orthanc::ErrorCode_InternalError);
+    }
+    else
+    {
+      windowIdToControllerIndex_[windowId] = controllers_.size();
     }
 
     boost::shared_ptr<ViewportController> controller(new ViewportController(viewport.release()));
